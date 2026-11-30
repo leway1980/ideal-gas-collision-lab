@@ -101,6 +101,18 @@ input[type=checkbox]{accent-color:var(--lime);width:16px;height:16px}
 .joule-note-gap{border-top:1px solid var(--line);padding-top:12px}
 .joule-work{font-variant-numeric:tabular-nums}
 .joule-source p{margin:7px 0}
+.joule-orbit-stage{position:relative;background:radial-gradient(ellipse at 50% 40%,#1b373a,#0a1a1d 75%)}
+#joule-orbit{display:block;width:100%;max-width:700px;height:auto;margin:auto;touch-action:none;cursor:grab;outline:none}
+#joule-orbit:focus-visible{outline:2px solid var(--amber);outline-offset:-4px}
+#joule-orbit.is-turning{cursor:grabbing}
+.joule-view-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.joule-view-tools label,.joule-view-tools p{color:var(--muted);font-size:.875rem}
+.joule-view-tools label{display:flex;align-items:center;gap:7px}
+.joule-view-tools p{margin-left:auto}
+#joule-enter{color:#162407;background:var(--lime);border-color:var(--lime);font-weight:750}
+.joule-mechanism{padding-left:1.35em;margin:0;color:var(--muted);font-size:.9rem;display:grid;gap:8px}
+.joule-mechanism strong{color:var(--ink)}
+.joule-return{margin-bottom:12px}
 @media(max-width:830px){.joule-layout{grid-template-columns:minmax(0,1fr)}.joule-notes{grid-template-columns:1fr}}
 @media(max-width:440px){.joule-metrics .metric strong{font-size:1.4rem}.joule-metrics .metric small{display:block}}
 @media(max-width:930px){.thermal-layout{grid-template-columns:minmax(0,1fr)}.thermal-notes{grid-template-columns:1fr}}
@@ -266,6 +278,36 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
       <div><h1>焦耳的功當量實驗</h1><p>重物下降帶動水中的葉片。重複幾次，看看溫度升了多少。</p></div>
       <div class="formula" aria-label="一卡約等於四點一八六焦耳">1 cal ≈ 4.186 J</div>
     </header>
+    <div class="joule-layout" id="joule-overview">
+      <section class="card" aria-label="可旋轉的焦耳實驗裝置">
+        <div class="joule-view-tools">
+          <label for="joule-view-angle">觀察位置
+            <select id="joule-view-angle">
+              <option value="overview">全裝置</option>
+              <option value="paddles">水中葉片</option>
+              <option value="drive">滑輪與捲筒</option>
+            </select>
+          </label>
+          <button type="button" id="joule-orbit-play">播放重物下落</button>
+          <button type="button" id="joule-orbit-reset">重設視角</button>
+          <p id="joule-orbit-guide">拖曳畫面，可從不同角度觀察</p>
+        </div>
+        <div class="joule-orbit-stage">
+          <canvas id="joule-orbit" width="900" height="525" tabindex="0" role="img" aria-label="焦耳裝置的 3D 剖面。可拖曳或用方向鍵旋轉" aria-describedby="joule-orbit-guide"></canvas>
+        </div>
+      </section>
+      <aside class="card joule-notes" aria-label="裝置如何傳動">
+        <h2>重物怎麼帶動葉片？</h2>
+        <ol class="joule-mechanism">
+          <li><strong>重物下降。</strong>兩側繩索經過固定滑輪，改變拉力方向。</li>
+          <li><strong>繩索拉動捲筒。</strong>兩條繩分別從捲筒前、後引出，拉動同一支垂直轉軸。</li>
+          <li><strong>葉片攪拌水。</strong>銅色葉片隨軸轉動，青色擋板固定在容器內，讓水流經葉片與擋板之間。</li>
+        </ol>
+        <button type="button" id="joule-enter">進入操作實驗</button>
+      </aside>
+    </div>
+    <div id="joule-experiment" hidden>
+    <button type="button" class="joule-return" id="joule-return">返回 3D 示意</button>
     <div class="joule-layout">
       <section class="card" aria-label="焦耳裝置正面與量測結果">
         <div class="metrics joule-metrics">
@@ -300,6 +342,7 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
       <p>焦耳在 1850 年的〈論熱的機械當量〉中記錄，水的實驗每組落下 20 次，每次約 63 英吋（1.60 m），每組約 35 分鐘。扣除環境熱交換等影響後，平均升溫 0.563209 °F，換算約 0.313 °C。由整組平均推算，每次約 0.0156 °C。<a href="https://commons.princeton.edu/josephhenry/wp-content/uploads/sites/71/2021/02/Joule.pdf#page=6">原始論文，水的實驗與表 I（頁 66–70）</a></p>
       <p>模擬採用該組的平均校正功和溫升，起始水溫設為 20.000 °C。溫升與落下距離成正比，落下半程就只計半程的功和溫升。畫面簡化了捲繩與接軸步驟，並加快播放。溫度計的色柱使用放大的溫升刻度。</p>
     </details>
+    </div>
   </section>
 </main>
 <script>
@@ -985,7 +1028,7 @@ function setLab(lab) {
     if (!thermalParticles.length) resetThermal();
     drawThermal();
     drawThermalHistory();
-  } else if (activeLab === "joule") drawJoule();
+  } else if (activeLab === "joule") drawJouleView();
   else render();
 }
 function navigateLab(lab) {
@@ -1292,10 +1335,265 @@ byId("joule-reset").addEventListener("click",() => {
   drawJoule();
 });
 
+const orbitCanvas = byId("joule-orbit");
+const orbitCtx = orbitCanvas.getContext("2d");
+const orbitView = byId("joule-view-angle");
+const orbitPlay = byId("joule-orbit-play");
+const orbitViews = {
+  overview:{yaw:.22,pitch:.25,scale:72,focusY:.15},
+  paddles:{yaw:.52,pitch:.36,scale:139,focusY:-1.2},
+  drive:{yaw:.48,pitch:.48,scale:85,focusY:1.65}
+};
+let orbitYaw = orbitViews.overview.yaw, orbitPitch = orbitViews.overview.pitch;
+let orbitTime = 0, orbitPlaying = false, orbitDrag = null, jouleOperating = false;
+const orbitDuration = 5.5;
+const drumRadius = .46, wheelRadius = .43;
+const orbitSeats = [{side:-1,z:drumRadius,rope:"#ffd28c"},{side:1,z:-drumRadius,rope:"#e4a275"}];
+const pieces = [];
+
+function orbitPoint([x,y,z]) {
+  const ca = Math.cos(orbitYaw), sa = Math.sin(orbitYaw);
+  const cp = Math.cos(orbitPitch), sp = Math.sin(orbitPitch);
+  const {scale,focusY} = orbitViews[orbitView.value];
+  const horizontal = ca*x-sa*z, forward = sa*x+ca*z;
+  const up = y-focusY;
+  return {x:450+scale*horizontal, y:260-scale*(cp*up-sp*forward), z:sp*up+cp*forward};
+}
+function orbitPiece(vertices,{fill,stroke,width=1} = {}) {
+  const points = vertices.map(orbitPoint);
+  const depth = points.reduce((sum,p)=>sum+p.z,0)/points.length;
+  pieces.push({points,depth,fill,stroke,width});
+}
+function orbitRing(radius,y,start=0,end=fullTurn,count=32) {
+  return Array.from({length:count+1},(_,i)=>{
+    const a = start + (end-start)*i/count;
+    return [radius*Math.cos(a),y,radius*Math.sin(a)];
+  });
+}
+function orbitCircleXY(x,y,z,r,count=24) {
+  return Array.from({length:count+1},(_,i)=>{
+    const a = fullTurn*i/count;
+    return [x+r*Math.cos(a),y+r*Math.sin(a),z];
+  });
+}
+function orbitBox(x,y,z,w,h,d,angle,palette) {
+  const ca = Math.cos(angle), sa = Math.sin(angle);
+  const vertices = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]
+    .map(([a,b,c])=>{
+      const dx = a*w/2, dz = c*d/2;
+      return [x+ca*dx-sa*dz,y+b*h/2,z+sa*dx+ca*dz];
+    });
+  const faces = [[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[0,3,7,4],[1,5,6,2]];
+  for (const [i,face] of faces.entries()) {
+    orbitPiece(face.map(index=>vertices[index]),{fill:palette[i%palette.length],stroke:palette.at(-1),width:.75});
+  }
+}
+function orbitCylinder(radius,bottom,top,palette,count=28) {
+  const lower = orbitRing(radius,bottom,0,fullTurn,count), upper = orbitRing(radius,top,0,fullTurn,count);
+  for (let i=0;i<count;i++) {
+    orbitPiece([lower[i],lower[i+1],upper[i+1],upper[i]],{fill:palette[i%palette.length]});
+  }
+  orbitPiece(upper,{fill:palette[0],stroke:palette.at(-1)});
+  orbitPiece(lower,{fill:palette[0]});
+}
+function orbitTank(angle) {
+  const r = 1.87, bottom = -2.44, rimY = .15, surface = -.43;
+  orbitCylinder(r+.09,bottom-.12,bottom,["#8c6851","#75523c","#aa876d"]);
+  const low = orbitRing(r,bottom), high = orbitRing(r,rimY), water = orbitRing(r-.04,surface);
+  for (let i=0;i<32;i++) {
+    const a = fullTurn*(i+.5)/32;
+    const nearSide = Math.sin(orbitYaw+a);
+    const lowerBand = -.43;
+    if (nearSide < .2) {
+      orbitPiece([low[i],low[i+1],high[i+1],high[i]],{fill:"rgba(101,179,184,.19)"});
+      orbitPiece([high[i],high[i+1]],{stroke:"#96bfc0",width:3});
+    }
+    orbitPiece([low[i],low[i+1],water[i+1],water[i]],{fill:nearSide<.2 ? "rgba(40,151,164,.17)" : "rgba(36,147,164,.07)"});
+    orbitPiece([water[i],water[i+1]],{stroke:nearSide<.2 ? "#6bc9d2" : "rgba(97,208,212,.46)",width:1.4});
+    if (i%8===0 && nearSide<.2) {
+      orbitPiece([[low[i][0],lowerBand,low[i][2]],high[i]],{stroke:"rgba(165,213,204,.46)",width:1.4});
+    }
+    orbitPiece([low[i],low[i+1]],{stroke:"#c29173",width:2});
+  }
+  orbitPiece(water,{fill:"rgba(63,174,185,.14)"});
+  orbitCylinder(.082,bottom+.12,2.55,["#d0a571","#b88a56","#efd2a3"],12);
+  for (const level of [-.9,-1.73]) {
+    orbitCylinder(.165,level-.12,level+.12,["#b67e46","#e7b273","#96663e"],12);
+    for (let vane=0;vane<4;vane++) {
+      const fixed = vane*Math.PI/2+Math.PI/4;
+      const moving = angle+vane*Math.PI/2;
+      orbitBox(1.58*Math.cos(fixed),level,1.58*Math.sin(fixed),.48,.53,.09,fixed,["#4e9295","#73bbc0","#387274"]);
+      orbitBox(.29*Math.cos(moving),level,.29*Math.sin(moving),.53,.12,.1,moving,["#aa713d","#e6ac67","#ce8d53"]);
+      orbitBox(.71*Math.cos(moving),level,.71*Math.sin(moving),.85,.4,.12,moving,["#c97740","#efa160","#9d4f2e","#ffd294"]);
+    }
+  }
+  if (orbitTime>0 && orbitTime<orbitDuration) {
+    for (let i=0;i<3;i++) {
+      const start = angle*.68+i*fullTurn/3;
+      const ripple = orbitRing(1.25,surface+.015,start,start+.8,12);
+      for (let j=0;j<ripple.length-1;j++) orbitPiece([ripple[j],ripple[j+1]],{stroke:"#8ee7db",width:1.8});
+      const head = ripple.at(-1);
+      orbitPiece([[head[0]*1.07,head[1],head[2]*1.07],head,[head[0]*.94,head[1],head[2]*.94]],{stroke:"#8ee7db",width:1.8});
+    }
+  }
+  orbitPiece([[1.05,-1.27,.99],[1.05,1.09,.99]],{stroke:"#d8d8ae",width:4});
+}
+function orbitDrive(drop,angle) {
+  orbitBox(0,3.35,0,9.28,.21,.38,0,["#446568","#628184","#304f53"]);
+  orbitCylinder(drumRadius,1.42,2.16,["#9d633b","#b78250","#e4ba80"]);
+  orbitCylinder(drumRadius+.1,2.15,2.25,["#c09161","#e6b881","#986f4c"]);
+  orbitCylinder(drumRadius+.1,1.32,1.43,["#c09161","#e6b881","#986f4c"]);
+  orbitBox(0,2.55,0,.86,.09,.13,angle,["#728786","#adc3b7","#506e6b"]);
+  for (const seat of orbitSeats) {
+    const {side,z,rope} = seat;
+    const x = side*4.08, y = 2.6, hangingX = x+side*wheelRadius;
+    const weightTop = 1.28-drop;
+    const wheelTurn = -side*drop/wheelRadius;
+    orbitBox(x,3,z,.17,.7,.24,0,["#587c80","#729399","#35555a"]);
+    orbitBox(hangingX,weightTop-.37,z,.48,.66,.48,angle*.04,["#b37c3c","#d6a560","#8f6031","#edba74"]);
+    for (const face of [z-.065,z+.065]) {
+      orbitPiece(orbitCircleXY(x,y,face,wheelRadius),{fill:"#76523e",stroke:"#d2a371",width:3});
+      orbitPiece(orbitCircleXY(x,y,face,.1),{fill:"#bad0c2",stroke:"#496a6a"});
+      for (let i=0;i<4;i++) {
+        const a = wheelTurn+i*Math.PI/2;
+        orbitPiece([[x+Math.cos(a)*.1,y+Math.sin(a)*.1,face],[x+Math.cos(a)*.31,y+Math.sin(a)*.31,face]],{stroke:"#edb888",width:2.2});
+      }
+    }
+    const wrap = Array.from({length:9},(_,i)=>{
+      const a = Math.PI/2*i/8;
+      return [x+side*wheelRadius*Math.cos(a),y+wheelRadius*Math.sin(a),z];
+    });
+    const path = [[hangingX,weightTop,z],...wrap,[side*.23,1.82,z],[0,1.82,z]];
+    let ropeDistance = 0;
+    let mark = .28;
+    for (let i=0;i<path.length-1;i++) {
+      const [a,b] = [path[i],path[i+1]];
+      orbitPiece([a,b],{stroke:rope,width:2.8});
+      const segment = Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+      for (;mark+0.065<ropeDistance+segment;mark+=.51) {
+        if (mark<ropeDistance) continue;
+        const point = offset=>a.map((v,k)=>v+(b[k]-v)*(mark+offset-ropeDistance)/segment);
+        orbitPiece([point(0),point(.065)],{stroke:"#fff6df",width:3.6});
+      }
+      ropeDistance += segment;
+    }
+    const windStart = side<0 ? Math.PI/2 : -Math.PI/2;
+    const winding = Array.from({length:25},(_,i)=>{
+      const a = windStart+side*i*fullTurn/24;
+      return [drumRadius*1.015*Math.cos(a),1.82-i*.011,drumRadius*1.015*Math.sin(a)];
+    });
+    for (let i=0;i<winding.length-1;i++) orbitPiece([winding[i],winding[i+1]],{stroke:rope,width:2});
+  }
+  const witness = [drumRadius*1.02*Math.cos(angle),2.03,drumRadius*1.02*Math.sin(angle)];
+  orbitPiece([witness,[witness[0],1.88,witness[2]]],{stroke:"#ffedbf",width:4});
+}
+function orbitLabel(label,anchor,dx,dy,color) {
+  const p = orbitPoint(anchor);
+  const c = orbitCtx;
+  const fontSize = orbitCanvas.clientWidth && orbitCanvas.clientWidth<460 ? 23 : 17;
+  c.font = fontSize+"px system-ui";
+  const w = c.measureText(label).width+22, h = fontSize+12;
+  const x = clamp(p.x+dx-(dx<0 ? w : 0),9,891-w), y = clamp(p.y+dy,9,516-h);
+  if (p.x<8 || p.x>892 || p.y<8 || p.y>517) return;
+  c.beginPath();c.moveTo(p.x,p.y);c.lineTo(dx<0 ? x+w : x,y+h/2);
+  c.strokeStyle = color;c.lineWidth = 1.3;c.stroke();
+  c.beginPath();c.roundRect(x,y,w,h,7);c.fillStyle = "#112e32";c.fill();
+  c.textAlign = "center";c.fillStyle = color;c.fillText(label,x+w/2,y+fontSize+2);
+}
+function drawOrbit() {
+  const drop = 2.9*orbitTime/orbitDuration;
+  const angle = drop/drumRadius;
+  pieces.length = 0;
+  orbitTank(angle);
+  orbitDrive(drop,angle);
+  const c = orbitCtx;
+  c.clearRect(0,0,900,525);
+  c.lineJoin = "round";c.lineCap = "round";
+  for (const {points,fill,stroke,width} of pieces.sort((a,b)=>a.depth-b.depth)) {
+    c.beginPath();c.moveTo(points[0].x,points[0].y);
+    for (let i=1;i<points.length;i++) c.lineTo(points[i].x,points[i].y);
+    if (fill) {c.closePath();c.fillStyle=fill;c.fill();}
+    if (stroke) {c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+  }
+  if (orbitView.value !== "paddles") {
+    orbitLabel("定滑輪",[-4.08,2.6,drumRadius],22,-45,"#ffe0b1");
+    orbitLabel("捲筒與轉軸",[0,2.05,.47],26,-58,"#ffe0b1");
+  }
+  if (orbitView.value !== "drive") {
+    orbitLabel("旋轉葉片",[.71*Math.cos(angle),-.9,.71*Math.sin(angle)],70,-3,"#ffd29d");
+    orbitLabel("固定擋板",[-1.12,-1.73,1.12],-32,22,"#a6e6e3");
+  }
+}
+function tickOrbit(elapsed) {
+  if (!orbitPlaying) return;
+  orbitTime = Math.min(orbitDuration,orbitTime+elapsed);
+  if (orbitTime === orbitDuration) {
+    orbitPlaying = false;
+    orbitPlay.textContent = "重播重物下落";
+  }
+  drawOrbit();
+}
+function resetOrbitCamera() {
+  const view = orbitViews[orbitView.value];
+  orbitYaw = view.yaw;
+  orbitPitch = view.pitch;
+  drawOrbit();
+}
+function drawJouleView() {
+  if (jouleOperating) drawJoule();
+  else drawOrbit();
+}
+function showJouleOperation(operating) {
+  jouleOperating = operating;
+  byId("joule-overview").hidden = operating;
+  byId("joule-experiment").hidden = !operating;
+  drawJouleView();
+  byId(operating ? "joule-return" : "joule-enter").focus();
+}
+byId("joule-enter").addEventListener("click",()=>showJouleOperation(true));
+byId("joule-return").addEventListener("click",()=>showJouleOperation(false));
+orbitView.addEventListener("change",resetOrbitCamera);
+byId("joule-orbit-reset").addEventListener("click",resetOrbitCamera);
+orbitPlay.addEventListener("click",()=>{
+  if (orbitTime === orbitDuration) orbitTime = 0;
+  orbitPlaying = !orbitPlaying;
+  orbitPlay.textContent = orbitPlaying ? "暫停傳動" : "繼續播放";
+  drawOrbit();
+});
+orbitCanvas.addEventListener("pointerdown",event=>{
+  if (event.button!==0 || orbitDrag) return;
+  orbitDrag = {id:event.pointerId,x:event.clientX,y:event.clientY,yaw:orbitYaw,pitch:orbitPitch};
+  orbitCanvas.setPointerCapture(event.pointerId);
+  orbitCanvas.classList.add("is-turning");
+});
+orbitCanvas.addEventListener("pointermove",event=>{
+  if (orbitDrag?.id!==event.pointerId) return;
+  orbitYaw = orbitDrag.yaw+(event.clientX-orbitDrag.x)*.009;
+  orbitPitch = clamp(orbitDrag.pitch+(event.clientY-orbitDrag.y)*.008,-.35,1.18);
+  drawOrbit();
+});
+orbitCanvas.addEventListener("lostpointercapture",event=>{
+  if (orbitDrag?.id!==event.pointerId) return;
+  orbitDrag = null;
+  orbitCanvas.classList.remove("is-turning");
+});
+orbitCanvas.addEventListener("keydown",event=>{
+  if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) return;
+  event.preventDefault();
+  if (event.key==="ArrowLeft") orbitYaw-=.12;
+  if (event.key==="ArrowRight") orbitYaw+=.12;
+  if (event.key==="ArrowUp") orbitPitch=clamp(orbitPitch+.12,-.35,1.18);
+  if (event.key==="ArrowDown") orbitPitch=clamp(orbitPitch-.12,-.35,1.18);
+  drawOrbit();
+});
+
 function frame(now) {
   const elapsed = Math.min(0.06,(now-(previousFrame ?? now))/1000);
   previousFrame = now;
-  if (activeLab === "joule") tickJoule(elapsed);
+  if (activeLab === "joule") {
+    if (jouleOperating) tickJoule(elapsed);
+    else tickOrbit(elapsed);
+  }
   else if (activeLab === "thermal" && thermalRunning) {
     thermalAccumulator += elapsed * 200 * Number(thermalSpeed.value);
     while (thermalAccumulator >= dt) {advanceThermal();thermalAccumulator -= dt;}
@@ -1374,7 +1672,7 @@ byId("pair").addEventListener("change", () => {cancelExperiment();apply(settings
 byId("pressure-history").addEventListener("toggle",render);
 window.addEventListener("resize",() => {
   if (activeLab === "thermal") drawThermalHistory();
-  else if (activeLab === "joule") drawJoule();
+  else if (activeLab === "joule") drawJouleView();
   else render();
 });
 reset();
