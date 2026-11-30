@@ -23,9 +23,20 @@ header p{color:var(--muted);margin-top:12px;font-size:1.05rem}
 .metric strong{font-size:clamp(1.3rem,3vw,2.65rem);font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
 #measured{color:var(--cyan)}#ideal{color:var(--lime)}
 .metric small{color:var(--muted);font-size:.8rem;white-space:nowrap}
-.stage{position:relative;background:#0a1a1d}
+.stage{display:grid;grid-template-columns:minmax(225px,36%) minmax(0,1fr);background:#0a1a1d}
+.energy-panel{display:flex;flex-direction:column;min-width:0;padding:13px 13px 8px;border-right:1px solid var(--line);background:#0e2022}
+.energy-panel h2{font-size:1rem}
+.energy-panel p{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#energy-chart{display:block;width:100%;height:0;flex:1;min-height:157px}
+.chamber-panel{min-width:0}
+.chamber-head{padding:13px 16px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;font-size:.875rem;color:var(--muted)}
+#dimensions{color:var(--lime);font-variant-numeric:tabular-nums}
+.chamber-figure{position:relative}
 #chamber{display:block;width:100%;height:auto;aspect-ratio:760/420}
-.stage-label{position:absolute;top:13px;left:19px;color:var(--muted);font-size:.875rem;pointer-events:none}
+#wall-handle{position:absolute;top:16.43%;height:60.95%;width:32px;padding:0;transform:translateX(-50%);border:0;border-radius:7px;background:transparent;cursor:ew-resize;touch-action:none}
+#wall-handle::before{content:"";position:absolute;inset:0 auto 0 50%;width:3px;transform:translateX(-50%);background:var(--lime);opacity:.65;pointer-events:none}
+#wall-handle::after{content:"";position:absolute;top:50%;left:50%;width:25px;height:36px;transform:translate(-50%,-50%);border:1px solid var(--lime);border-radius:6px;background:repeating-linear-gradient(90deg,var(--lime) 0 2px,transparent 2px 5px) center/12px 14px no-repeat,#28443a;pointer-events:none}
+#wall-handle:hover::after,#wall-handle.is-dragging::after{background:repeating-linear-gradient(90deg,#263826 0 2px,transparent 2px 5px) center/12px 14px no-repeat,var(--lime)}
 .transport{padding:13px 17px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line)}
 button,select{font:inherit;font-size:.9rem;border-radius:9px;padding:7px 11px;border:1px solid #456163;background:#1a3235;color:var(--ink);cursor:pointer}
 button:hover,select:hover{border-color:var(--cyan)}button:active{transform:translateY(1px)}
@@ -52,7 +63,8 @@ input[type=checkbox]{accent-color:var(--lime);width:16px;height:16px}
 #history{display:block;width:100%;height:100px;margin-top:4px}
 footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 0}summary{cursor:pointer}a{color:var(--cyan)}
 @media(max-width:830px){.layout{grid-template-columns:1fr} aside{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.presets,.switches{grid-column:1/-1}}
-@media(max-width:540px){header{display:block}.formula{display:block;margin-top:10px}aside{grid-template-columns:1fr}.metric small{display:block}.stage-label{top:7px;left:10px;font-size:.75rem}.speed{margin-left:0}.metric span{font-size:.78rem}}
+@media(max-width:600px){.stage{grid-template-columns:1fr}.energy-panel{border-right:0;border-bottom:1px solid var(--line)}#energy-chart{height:176px;flex:none}.chamber-head{padding-inline:12px}}
+@media(max-width:540px){header{display:block}.formula{display:block;margin-top:10px}aside{grid-template-columns:1fr}.metric small{display:block}.speed{margin-left:0}.metric span{font-size:.78rem}}
 </style>
 </head>
 <body>
@@ -69,8 +81,18 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
         <div class="metric"><span>撞牆頻率</span><strong id="rate">—</strong> <small>次／ns</small></div>
       </div>
       <div class="stage">
-        <div class="stage-label" id="dimensions"></div>
-        <canvas id="chamber" width="760" height="420" role="img" aria-label="氣體容器內的分子運動與碰撞動畫"></canvas>
+        <section class="energy-panel" aria-labelledby="energy-title">
+          <h2 id="energy-title">分子動能分布</h2>
+          <p id="energy-summary"></p>
+          <canvas id="energy-chart" role="img" aria-label="分子動能直方圖"></canvas>
+        </section>
+        <div class="chamber-panel">
+          <div class="chamber-head"><span id="wall-tip">拖曳右壁改變體積</span><span id="dimensions"></span></div>
+          <div class="chamber-figure">
+            <canvas id="chamber" width="760" height="420" role="img" aria-label="氣體容器內的分子運動與碰撞動畫"></canvas>
+            <button type="button" id="wall-handle" role="slider" aria-label="拖曳右壁調整體積" aria-describedby="wall-tip" aria-orientation="horizontal" aria-valuemin="1600" aria-valuemax="6400" aria-valuenow="3840"></button>
+          </div>
+        </div>
       </div>
       <div class="transport">
         <button id="play" type="button">暫停</button>
@@ -119,7 +141,8 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
     <details>
       <summary>模型與量測方式</summary>
       <p>分子在平面內運動，容器深度固定為 10 nm。調整容器大小時維持設定溫度，適合比較平衡態的氣體定律。粒子間碰撞使用小半徑硬圓盤，以近似稀薄氣體。</p>
-      <p>量測壓力由最近 120 ps 內撞向四面側壁的總衝量，除以側壁總面積與取樣時間。調整參數會重新取樣，累積至少 35 ps 才顯示讀數。有限粒子數使量測值波動。圖中粒子有放大顯示。動畫速度只改變播放快慢。</p>
+      <p>撞牆壓力採最近 120 ps 內的碰撞資料，每次撞牆的衝量以當時的側壁總面積換算。拖曳右壁時預測值立即更新，撞牆量測值隨取樣逐步變化。累積至少 35 ps 才顯示量測讀數。</p>
+      <p>左圖將每個分子在平面內的平移動能按每 20 meV 分組，最右欄計入所有 240 meV 以上（含 240 meV）的分子。彈性碰撞可以改變個別分子的動能分布。圖中粒子有放大顯示，動畫速度只改變播放快慢。</p>
       <p>教學參考 <a href="https://phet.colorado.edu/sims/html/gases-intro/latest/gases-intro_all.html?locale=zh_TW">PhET 氣體簡介</a></p>
     </details>
   </footer>
@@ -131,11 +154,20 @@ const controls = {count:byId("count"), temperature:byId("temperature"), volume:b
 const defaults = {count:90, temperature:300, volume:3840};
 const chamber = byId("chamber");
 const ctx = chamber.getContext("2d");
+const wall = byId("wall-handle");
+const energyCanvas = byId("energy-chart");
+const energyCtx = energyCanvas.getContext("2d");
 const historyCanvas = byId("history");
 const chart = historyCanvas.getContext("2d");
 const height = 16, depth = 10, radius = 0.09;
 const mass = 28 * 1.66053906660e-27;
 const boltzmann = 1.380649e-23;
+const joulesPerMeV = 1.602176634e-22;
+const energyBinSize = 20, overflowBin = 12;
+const chamberLeft = 37, chamberTop = 69, chamberScale = 16;
+const volumeMin = Number(controls.volume.min);
+const volumeMax = Number(controls.volume.max);
+const volumeStep = Number(controls.volume.step);
 const sampleSpan = 120;
 const dt = 0.10;
 const particles = [], impacts = [], readings = [], flashes = [];
@@ -143,6 +175,7 @@ let settings = {...defaults};
 let width = settings.volume / (height * depth);
 let simTime = 0, newerThan = 0, lastReading = 0;
 let accumulator = 0, previousFrame, running = true, experiment = null;
+let wallDrag = null, lastEnergyChart = "";
 const number = new Intl.NumberFormat("zh-TW");
 const decimal = new Intl.NumberFormat("zh-TW",{minimumFractionDigits:1,maximumFractionDigits:1});
 const clamp = (x, min, max) => Math.max(min,Math.min(x,max));
@@ -172,15 +205,39 @@ function setKineticTemperature() {
 function theoreticalPressure() {
   return settings.count * boltzmann * settings.temperature / (settings.volume * 1e-27) / 1000;
 }
-function apply(next, initial = false) {
-  const nextWidth = next.volume / (height * depth);
+function resizeChamber(volume) {
+  const nextWidth = volume / (height * depth);
+  if (width === nextWidth) return;
   for (const p of particles) {
     p.x = radius + (p.x - radius) * (nextWidth - 2 * radius) / (width - 2 * radius);
   }
+  width = nextWidth;
+  flashes.length = 0;
+}
+function showVolume() {
+  const volumeText = number.format(settings.volume) + " nm³";
+  controls.volume.value = settings.volume;
+  byId("volume-value").textContent = volumeText;
+  byId("dimensions").textContent = volumeText;
+  byId("ideal").textContent = decimal.format(theoreticalPressure());
+  wall.style.left = 100 * (chamberLeft + width * chamberScale) / chamber.width + "%";
+  wall.setAttribute("aria-valuenow", settings.volume);
+  wall.setAttribute("aria-valuetext", volumeText);
+}
+function changeVolume(requestedVolume) {
+  const volume = clamp(Math.round(requestedVolume / volumeStep) * volumeStep,volumeMin,volumeMax);
+  if (settings.volume === volume) return;
+  cancelExperiment();
+  resizeChamber(volume);
+  settings.volume = volume;
+  showVolume();
+  render();
+}
+function apply(next, initial = false) {
   if (!initial && readings.length) {
     readings.push({time:simTime,ideal:theoreticalPressure(),measured:updateReadouts()});
   }
-  width = nextWidth;
+  resizeChamber(next.volume);
   if (next.count < particles.length) particles.length = next.count;
   while (particles.length < next.count) {
     const p = newParticle();
@@ -201,14 +258,14 @@ function apply(next, initial = false) {
   for (const [key,input] of Object.entries(controls)) input.value = settings[key];
   byId("count-value").textContent = number.format(settings.count) + " 個";
   byId("temperature-value").textContent = number.format(settings.temperature) + " K";
-  byId("volume-value").textContent = number.format(settings.volume) + " nm³";
-  byId("dimensions").textContent = "容器寬 " + number.format(width) + " nm";
-  byId("ideal").textContent = decimal.format(theoreticalPressure());
+  showVolume();
   updateReadouts();
   render();
 }
 function hit(side, position, normalSpeed) {
-  impacts.push({time:simTime, impulse:2 * mass * Math.abs(normalSpeed) * 1000});
+  const impulse = 2 * mass * Math.abs(normalSpeed) * 1000;
+  const wallArea = 2 * (width + height) * depth * 1e-18;
+  impacts.push({time:simTime, impulsePerArea:impulse / wallArea});
   if (byId("flash").checked) flashes.push({side,position,time:simTime});
 }
 function reflect(p, axis, limit, lowSide, highSide, other) {
@@ -270,15 +327,14 @@ function advance() {
 function updateReadouts() {
   const elapsed = Math.min(sampleSpan,simTime-newerThan);
   const enough = elapsed >= 35 || !particles.length;
-  const area = 2 * (width+height) * depth * 1e-18;
-  const impulse = impacts.reduce((sum,event) => sum + event.impulse,0);
-  const pressure = enough ? (elapsed > 0 ? impulse/(area*elapsed*1e-12)/1000 : 0) : null;
+  const impulsePerArea = impacts.reduce((sum,event) => sum + event.impulsePerArea,0);
+  const pressure = enough ? (elapsed > 0 ? impulsePerArea/(elapsed*1e-12)/1000 : 0) : null;
   byId("measured").textContent = pressure === null ? "—" : decimal.format(pressure);
   byId("rate").textContent = enough ? number.format(elapsed > 0 ? Math.round(1000*impacts.length/elapsed) : 0) : "—";
   return pressure;
 }
 function drawChamber() {
-  const scale = 16, x0 = 380-width*scale/2, y0 = 69;
+  const scale = chamberScale, x0 = chamberLeft, y0 = chamberTop;
   const w = width*scale, h = height*scale;
   ctx.clearRect(0,0,760,420);
   ctx.fillStyle = "#0b2023";
@@ -323,7 +379,74 @@ function drawChamber() {
   ctx.fillStyle = "#b7cdca";
   ctx.textAlign = "center";
   ctx.font = "17px system-ui";
-  ctx.fillText(number.format(width)+" nm",380,386);
+  ctx.fillText(number.format(width)+" nm",x0+w/2,386);
+}
+function drawEnergyDistribution() {
+  const w = energyCanvas.clientWidth, h = energyCanvas.clientHeight;
+  if (w < 100 || h < 100) return;
+  const dpr = window.devicePixelRatio || 1;
+  const counts = Array(overflowBin + 1).fill(0);
+  let total = 0;
+  for (const p of particles) {
+    const energy = mass * (p.vx*p.vx + p.vy*p.vy) * 1e6 / (2 * joulesPerMeV);
+    counts[Math.min(Math.floor(energy/energyBinSize),overflowBin)]++;
+    total += energy;
+  }
+  const mean = particles.length ? decimal.format(total/particles.length) + " meV" : "—";
+  const key = [w,h,dpr,mean,...counts].join(",");
+  if (lastEnergyChart === key) return;
+  lastEnergyChart = key;
+  const summary = number.format(particles.length) + " 個分子 · 平均 " + mean;
+  if (byId("energy-summary").textContent !== summary) byId("energy-summary").textContent = summary;
+  const labels = counts.map((count,i) => {
+    const start = i * energyBinSize;
+    const interval = i === overflowBin ? start + " 以上" : start + " 至未滿 " + (start+energyBinSize);
+    return interval + " meV 有 " + count + " 個";
+  });
+  energyCanvas.setAttribute("aria-label","分子動能直方圖。" + labels.join("；"));
+  if (energyCanvas.width !== Math.round(w*dpr) || energyCanvas.height !== Math.round(h*dpr)) {
+    energyCanvas.width = Math.round(w*dpr);
+    energyCanvas.height = Math.round(h*dpr);
+  }
+  energyCtx.setTransform(dpr,0,0,dpr,0,0);
+  energyCtx.clearRect(0,0,w,h);
+  const left = 30, top = 27, bottom = h-40, right = w-9;
+  const binWidth = (right-left)/counts.length;
+  const step = Math.max(1,Math.ceil(Math.max(...counts,particles.length/2)/20)*5);
+  const y = count => bottom - (bottom-top) * count/(step*4);
+  energyCtx.font = "12px system-ui";
+  energyCtx.fillStyle = "#b7cdca";
+  energyCtx.textAlign = "left";
+  energyCtx.fillText("分子個數",left,16);
+  energyCtx.textAlign = "right";
+  energyCtx.strokeStyle = "#284347";
+  energyCtx.lineWidth = 1;
+  for (let level=0;level<=4;level++) {
+    const count = step*level;
+    const at = y(count);
+    energyCtx.fillText(count,left-5,at+4);
+    energyCtx.beginPath();
+    energyCtx.moveTo(left,at);
+    energyCtx.lineTo(right,at);
+    energyCtx.stroke();
+  }
+  for (const [i,count] of counts.entries()) {
+    energyCtx.fillStyle = i === overflowBin ? "#ffce82" : "#72dcca";
+    energyCtx.fillRect(left+binWidth*i+1,y(count),binWidth-2,bottom-y(count));
+  }
+  energyCtx.strokeStyle = "#72918e";
+  energyCtx.beginPath();
+  energyCtx.moveTo(left,top);
+  energyCtx.lineTo(left,bottom);
+  energyCtx.lineTo(right,bottom);
+  energyCtx.stroke();
+  energyCtx.fillStyle = "#b7cdca";
+  energyCtx.textAlign = "center";
+  for (const i of [0,4,8]) energyCtx.fillText(i*energyBinSize,left+binWidth*i,bottom+16);
+  energyCtx.textAlign = "right";
+  energyCtx.fillText("≥240",right,bottom+16);
+  energyCtx.textAlign = "center";
+  energyCtx.fillText("動能（meV）",(left+right)/2,h-3);
 }
 function drawHistory() {
   const w = historyCanvas.clientWidth, h = historyCanvas.clientHeight;
@@ -361,7 +484,7 @@ function drawHistory() {
     chart.stroke();
   }
 }
-function render() {drawChamber();drawHistory();}
+function render() {drawChamber();drawEnergyDistribution();drawHistory();}
 function setRunning(next) {
   running = next;
   accumulator = 0;
@@ -401,10 +524,43 @@ function frame(now) {
 }
 for (const [key,input] of Object.entries(controls)) {
   input.addEventListener("input", () => {
+    if (key === "volume") {
+      changeVolume(Number(input.value));
+      return;
+    }
     cancelExperiment();
     apply({...settings,[key]:Number(input.value)});
   });
 }
+wall.addEventListener("pointerdown", event => {
+  if (wallDrag || event.button !== 0) return;
+  wallDrag = {id:event.pointerId, startX:event.clientX, volume:settings.volume};
+  wall.setPointerCapture(event.pointerId);
+  wall.classList.add("is-dragging");
+});
+function moveWall(event) {
+  if (!wallDrag || wallDrag.id !== event.pointerId) return;
+  const chamberPixelWidth = chamber.getBoundingClientRect().width;
+  const deltaWidth = (event.clientX - wallDrag.startX) * chamber.width / (chamberPixelWidth * chamberScale);
+  changeVolume(wallDrag.volume + deltaWidth * height * depth);
+}
+wall.addEventListener("pointermove",moveWall);
+wall.addEventListener("pointerup",moveWall);
+wall.addEventListener("lostpointercapture", event => {
+  if (wallDrag?.id !== event.pointerId) return;
+  wallDrag = null;
+  wall.classList.remove("is-dragging");
+});
+wall.addEventListener("keydown", event => {
+  const values = {
+    ArrowLeft:settings.volume-volumeStep, ArrowDown:settings.volume-volumeStep,
+    ArrowRight:settings.volume+volumeStep, ArrowUp:settings.volume+volumeStep,
+    Home:volumeMin, End:volumeMax
+  };
+  if (!Object.hasOwn(values,event.key)) return;
+  event.preventDefault();
+  changeVolume(values[event.key]);
+});
 document.querySelectorAll("[data-preset]").forEach(button => {
   button.addEventListener("click", () => {
     const key = button.dataset.preset;
