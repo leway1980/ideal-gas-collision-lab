@@ -11,6 +11,9 @@
 body{margin:0;background:radial-gradient(ellipse at 20% 0%,#183538 0%,var(--bg) 55%);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.55}
 main{max-width:1380px;margin:auto;padding:clamp(18px,4vw,58px)}
 h1,h2,p{margin:0}h1{font-size:clamp(2rem,5.3vw,4.6rem);line-height:1.12;letter-spacing:-.06em}h2{font-size:1.12rem}
+[hidden]{display:none!important}
+.lab-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.lab-tabs [aria-selected="true"]{background:var(--lime);color:#162407;border-color:var(--lime);font-weight:750}
 header{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:26px}
 header p{color:var(--muted);margin-top:12px;font-size:1.05rem}
 .formula{color:var(--lime);font-family:Georgia,serif;font-size:clamp(1.2rem,2.5vw,2rem);white-space:nowrap;letter-spacing:.06em}
@@ -68,6 +71,21 @@ input[type=checkbox]{accent-color:var(--lime);width:16px;height:16px}
 .legend span::before{content:"";display:inline-block;width:13px;height:3px;background:var(--cyan);vertical-align:middle;margin-right:5px}
 .legend span+span::before{background:var(--lime)}
 #history{display:block;width:100%;height:100px;margin-top:4px}
+.thermal-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.thermal-metrics .metric strong{display:inline-block}
+.thermal-values{display:flex;flex-wrap:wrap;gap:4px 17px}
+.thermal-values div>span{font-size:.8rem}
+.thermal-values small{font-size:.8rem}
+#thermal-canvas{display:block;width:100%;height:auto;background:#0a1a1d}
+.thermal-toolbar{padding:12px 17px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+#release-divider{background:var(--lime);color:#162407;border-color:var(--lime);font-weight:750}
+.thermal-key{color:var(--muted);font-size:.82rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.thermal-gradient{width:100px;height:7px;border-radius:4px;background:linear-gradient(90deg,#57bbff,#b798ed,#ff716e)}
+#thermal-history{display:block;width:100%;height:155px;margin-top:8px}
+.thermal-notes{color:var(--muted);font-size:.875rem}
+.thermal-notes label{display:flex;gap:8px;align-items:start;color:var(--ink);cursor:pointer}
+.thermal-notes input{flex-shrink:0}
+@media(max-width:930px){.thermal-layout{grid-template-columns:minmax(0,1fr)}.thermal-notes{grid-template-columns:1fr}}
 footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 0}summary{cursor:pointer}a{color:var(--cyan)}
 @media(max-width:830px){.layout{grid-template-columns:1fr} aside{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.presets,.switches{grid-column:1/-1}}
 @media(max-width:600px){.stage{grid-template-columns:1fr}.energy-panel{border-right:0;border-bottom:1px solid var(--line)}#energy-chart{height:176px;flex:none}.chamber-head{padding-inline:12px}}
@@ -76,6 +94,11 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
 </head>
 <body>
 <main>
+  <nav class="lab-tabs" role="tablist" aria-label="實驗分頁">
+    <button type="button" id="ideal-tab" role="tab" aria-controls="ideal-lab" aria-selected="true">理想氣體碰撞</button>
+    <button type="button" id="thermal-tab" role="tab" aria-controls="thermal-lab" aria-selected="false" tabindex="-1">熱平衡</button>
+  </nav>
+  <section id="ideal-lab" role="tabpanel" aria-labelledby="ideal-tab">
   <header>
     <div><h1>理想氣體碰撞實驗室</h1><p>調整溫度，觀察分子動能的分布和平均值如何變化。</p></div>
     <div class="formula" aria-label="平均分子動能與絕對溫度成正比">⟨<i>E</i><sub>k</sub>⟩ ∝ <i>T</i></div>
@@ -127,8 +150,8 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
       <h2>實驗參數</h2>
       <div class="control">
         <label for="count">粒子數 N <output id="count-value" for="count"></output></label>
-        <input id="count" type="range" min="0" max="240" step="1" value="90">
-        <div class="ends"><span>0</span><span>240</span></div>
+        <input id="count" type="range" min="0" max="2400" step="1" value="1200">
+        <div class="ends"><span>0</span><span>2,400</span></div>
       </div>
       <div class="control">
         <label for="temperature">溫度 T <output id="temperature-value" for="temperature"></output></label>
@@ -144,7 +167,7 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
         <h2>倍增實驗</h2>
         <button type="button" data-preset="temperature">溫度加倍 · 300 → 600 K</button>
         <button type="button" data-preset="volume">體積減半 · 3,840 → 1,920 nm³</button>
-        <button type="button" data-preset="count">粒子加倍 · 90 → 180 個</button>
+        <button type="button" data-preset="count">粒子加倍 · 1,200 → 2,400 個</button>
         <p class="experiment-status" id="experiment-status" role="status">先量測基準，再自動改變選取的參數。</p>
       </div>
       <div class="switches">
@@ -163,12 +186,57 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
       <p>教學參考 <a href="https://phet.colorado.edu/sims/html/gases-intro/latest/gases-intro_all.html?locale=zh_TW">PhET 氣體簡介</a></p>
     </details>
   </footer>
+  </section>
+  <section id="thermal-lab" role="tabpanel" aria-labelledby="thermal-tab" hidden>
+    <header>
+      <div><h1>熱平衡實驗</h1><p>抽開隔板，觀察高溫和低溫氣體混合後，兩側的平均動能如何接近。</p></div>
+    </header>
+    <div class="thermal-layout">
+      <section class="card" aria-label="氣體混合與兩側溫度">
+        <div class="metrics thermal-metrics">
+          <div class="metric">
+            <h2>左半區</h2>
+            <div class="thermal-values">
+              <div><span>絕對溫度</span><strong id="left-temp">—</strong> <small>K</small></div>
+              <div><span>平均分子動能</span><strong id="left-energy">—</strong> <small>meV</small></div>
+            </div>
+          </div>
+          <div class="metric">
+            <h2>右半區</h2>
+            <div class="thermal-values">
+              <div><span>絕對溫度</span><strong id="right-temp">—</strong> <small>K</small></div>
+              <div><span>平均分子動能</span><strong id="right-energy">—</strong> <small>meV</small></div>
+            </div>
+          </div>
+        </div>
+        <div class="thermal-toolbar">
+          <button type="button" id="release-divider">抽開隔板</button>
+          <button type="button" id="thermal-play">暫停</button>
+          <button type="button" id="thermal-reset">重設</button>
+          <p id="divider-state" role="status">隔板關閉</p>
+        </div>
+        <canvas id="thermal-canvas" width="960" height="420" role="img" aria-label="熱平衡分子動畫"></canvas>
+        <div class="history">
+          <div class="history-head"><h2>左右溫度變化</h2><div class="thermal-key"><span style="color:#ff918b">左半區</span><span style="color:#8bd0ff">右半區</span></div></div>
+          <canvas id="thermal-history" role="img" aria-label="左右半區的溫度隨時間變化"></canvas>
+        </div>
+      </section>
+      <aside class="card thermal-notes" aria-label="熱平衡觀察">
+        <h2>分子動能顏色</h2>
+        <div class="thermal-key"><span>低動能</span><span class="thermal-gradient" aria-hidden="true"></span><span>高動能</span></div>
+        <label><input id="smooth-energy" type="checkbox" checked> 依分子的近期平均動能著色</label>
+        <p>取消勾選可看每顆分子的瞬時動能。底色依各半區的平均動能變化。</p>
+        <p>抽開隔板後，分子可以跨區移動並碰撞交換能量。接近熱平衡時，兩側溫度相近，個別分子的動能仍有高有低。</p>
+        <p>讀數依分子目前所在的半區計算。平面模型以平均平移動能除以波茲曼常數換算絕對溫度。</p>
+      </aside>
+    </div>
+  </section>
 </main>
 <script>
 "use strict";
 const byId = id => document.getElementById(id);
 const controls = {count:byId("count"), temperature:byId("temperature"), volume:byId("volume")};
-const defaults = {count:90, temperature:300, volume:3840};
+const defaults = {count:1200, temperature:300, volume:3840};
 const chamber = byId("chamber");
 const ctx = chamber.getContext("2d");
 const wall = byId("wall-handle");
@@ -178,7 +246,7 @@ const meanCanvas = byId("mean-chart");
 const meanCtx = meanCanvas.getContext("2d");
 const historyCanvas = byId("history");
 const chart = historyCanvas.getContext("2d");
-const height = 16, depth = 10, radius = 0.09;
+const height = 16, depth = 10, radius = 0.055;
 const mass = 28 * 1.66053906660e-27;
 const boltzmann = 1.380649e-23;
 const joulesPerMeV = 1.602176634e-22;
@@ -193,8 +261,11 @@ const particles = [], impacts = [], readings = [], flashes = [];
 let settings = {...defaults};
 let width = settings.volume / (height * depth);
 let simTime = 0, newerThan = 0, lastReading = 0;
+let firstImpact = 0, sampledImpulse = 0;
+let bucketHeads = new Int32Array(0), nextParticle = new Int32Array(Number(controls.count.max));
 let accumulator = 0, previousFrame, running = true, experiment = null;
 let wallDrag = null, lastEnergyChart = "", lastMeanChart = "";
+let activeLab = "ideal";
 const number = new Intl.NumberFormat("zh-TW");
 const decimal = new Intl.NumberFormat("zh-TW",{minimumFractionDigits:1,maximumFractionDigits:1});
 const clamp = (x, min, max) => Math.max(min,Math.min(x,max));
@@ -203,20 +274,21 @@ function normal() {
   const a = Math.max(Number.MIN_VALUE,Math.random());
   return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * Math.random());
 }
-function newParticle() {
+function newParticle(population = particles, minX = 0, maxX = width, r = radius) {
   let x, y;
+  const minDistanceSquared = 4*r*r;
   for (let attempt = 0; attempt < 40; attempt++) {
-    x = radius + Math.random() * (width - 2 * radius);
-    y = radius + Math.random() * (height - 2 * radius);
-    if (particles.every(p => (p.x-x)**2 + (p.y-y)**2 >= (2*radius)**2)) break;
+    x = minX + r + Math.random() * (maxX-minX-2*r);
+    y = r + Math.random() * (height-2*r);
+    if (population.every(p => (p.x-x)**2 + (p.y-y)**2 >= minDistanceSquared)) break;
   }
   return {x,y,vx:normal(),vy:normal()};
 }
-function setKineticTemperature() {
-  if (!particles.length) return;
-  const meanSquare = particles.reduce((sum,p) => sum + p.vx*p.vx + p.vy*p.vy,0) / particles.length;
-  const factor = Math.sqrt(2 * boltzmann * settings.temperature / mass / meanSquare) * 1e-3;
-  for (const p of particles) {
+function setKineticTemperature(population, temperature) {
+  if (!population.length) return;
+  const meanSquare = population.reduce((sum,p) => sum + p.vx*p.vx + p.vy*p.vy,0) / population.length;
+  const factor = Math.sqrt(2 * boltzmann * temperature / mass / meanSquare) * 1e-3;
+  for (const p of population) {
     p.vx *= factor;
     p.vy *= factor;
   }
@@ -266,8 +338,10 @@ function apply(next, initial = false) {
     particles.push(p);
   }
   settings = {...next};
-  setKineticTemperature();
+  setKineticTemperature(particles, settings.temperature);
   impacts.length = 0;
+  firstImpact = 0;
+  sampledImpulse = 0;
   flashes.length = 0;
   newerThan = simTime;
   lastReading = simTime;
@@ -285,44 +359,71 @@ function apply(next, initial = false) {
 function hit(side, position, normalSpeed) {
   const impulse = 2 * mass * Math.abs(normalSpeed) * 1000;
   const wallArea = 2 * (width + height) * depth * 1e-18;
-  impacts.push({time:simTime, impulsePerArea:impulse / wallArea});
-  if (byId("flash").checked) flashes.push({side,position,time:simTime});
+  const impulsePerArea = impulse / wallArea;
+  impacts.push({time:simTime, impulsePerArea});
+  sampledImpulse += impulsePerArea;
+  if (flashes.length < 180 && byId("flash").checked) flashes.push({side,position,time:simTime});
 }
-function reflect(p, axis, limit, lowSide, highSide, other) {
+function reflect(p, axis, limit, lowSide, highSide, other, lower = 0, r = radius, report = hit) {
   const velocity = axis === "x" ? "vx" : "vy";
-  if (p[axis] < radius) {
-    p[axis] = 2 * radius - p[axis];
+  if (p[axis] < lower+r) {
+    p[axis] = 2 * (lower+r) - p[axis];
     p[velocity] = Math.abs(p[velocity]);
-    hit(lowSide,p[other],p[velocity]);
-  } else if (p[axis] > limit - radius) {
-    p[axis] = 2 * (limit - radius) - p[axis];
+    report?.(lowSide,p[other],p[velocity]);
+  } else if (p[axis] > limit-r) {
+    p[axis] = 2 * (limit-r) - p[axis];
     p[velocity] = -Math.abs(p[velocity]);
-    hit(highSide,p[other],p[velocity]);
+    report?.(highSide,p[other],p[velocity]);
   }
 }
-function collide() {
-  const diameter = 2 * radius;
-  for (let i = 0; i < particles.length; i++) {
-    const a = particles[i];
-    for (let j = i+1; j < particles.length; j++) {
-      const b = particles[j];
-      const dx = b.x-a.x, dy = b.y-a.y;
-      const distanceSquared = dx*dx + dy*dy;
-      if (distanceSquared >= diameter*diameter || distanceSquared === 0) continue;
-      const distance = Math.sqrt(distanceSquared);
-      const nx = dx/distance, ny = dy/distance;
-      const normalRelativeSpeed = (a.vx-b.vx)*nx + (a.vy-b.vy)*ny;
-      if (normalRelativeSpeed > 0) {
-        a.vx -= normalRelativeSpeed*nx;
-        a.vy -= normalRelativeSpeed*ny;
-        b.vx += normalRelativeSpeed*nx;
-        b.vy += normalRelativeSpeed*ny;
+function resolveCollision(a,b,diameter,r,minX,maxX) {
+  const dx = b.x-a.x, dy = b.y-a.y;
+  const distanceSquared = dx*dx + dy*dy;
+  if (distanceSquared >= diameter*diameter || distanceSquared === 0) return;
+  const distance = Math.sqrt(distanceSquared);
+  const nx = dx/distance, ny = dy/distance;
+  const normalRelativeSpeed = (a.vx-b.vx)*nx + (a.vy-b.vy)*ny;
+  if (normalRelativeSpeed > 0) {
+    a.vx -= normalRelativeSpeed*nx;
+    a.vy -= normalRelativeSpeed*ny;
+    b.vx += normalRelativeSpeed*nx;
+    b.vy += normalRelativeSpeed*ny;
+  }
+  const correction = (diameter-distance)/2;
+  a.x = clamp(a.x-correction*nx,minX+r,maxX-r);
+  a.y = clamp(a.y-correction*ny,r,height-r);
+  b.x = clamp(b.x+correction*nx,minX+r,maxX-r);
+  b.y = clamp(b.y+correction*ny,r,height-r);
+}
+function collide(population, chamberWidth, r, divider = null) {
+  const diameter = 2*r, cellSize = 2*diameter;
+  const cols = Math.ceil(chamberWidth/cellSize), rows = Math.ceil(height/cellSize);
+  const cellCount = cols * rows;
+  if (bucketHeads.length < cellCount) bucketHeads = new Int32Array(cellCount);
+  bucketHeads.fill(-1,0,cellCount);
+  // Each bucket links particle indices. Only adjacent cells can contain a collision partner.
+  for (let i=0;i<population.length;i++) {
+    const p = population[i];
+    const cell = Math.floor(p.y/cellSize)*cols+Math.floor(p.x/cellSize);
+    nextParticle[i] = bucketHeads[cell];
+    bucketHeads[cell] = i;
+  }
+  for (let i=0;i<population.length;i++) {
+    const a = population[i];
+    const col = Math.floor(a.x/cellSize), row = Math.floor(a.y/cellSize);
+    const right = divider !== null && a.x >= divider;
+    const minX = right ? divider : 0;
+    const maxX = divider === null || right ? chamberWidth : divider;
+    const lastRow = Math.min(rows-1,row+1), lastCol = Math.min(cols-1,col+1);
+    for (let y=Math.max(0,row-1);y<=lastRow;y++) {
+      for (let x=Math.max(0,col-1);x<=lastCol;x++) {
+        for (let j=bucketHeads[y*cols+x];j>=0;j=nextParticle[j]) {
+          if (j >= i) continue;
+          const b = population[j];
+          if (b.x < minX || b.x >= maxX) continue;
+          resolveCollision(a,b,diameter,r,minX,maxX);
+        }
       }
-      const correction = (diameter-distance)/2;
-      a.x = clamp(a.x-correction*nx,radius,width-radius);
-      a.y = clamp(a.y-correction*ny,radius,height-radius);
-      b.x = clamp(b.x+correction*nx,radius,width-radius);
-      b.y = clamp(b.y+correction*ny,radius,height-radius);
     }
   }
 }
@@ -334,8 +435,14 @@ function advance() {
     reflect(p,"x",width,"left","right","y");
     reflect(p,"y",height,"top","bottom","x");
   }
-  if (byId("pair").checked) collide();
-  while (impacts.length && impacts[0].time < simTime-sampleSpan) impacts.shift();
+  if (byId("pair").checked) collide(particles,width,radius);
+  while (firstImpact < impacts.length && impacts[firstImpact].time < simTime-sampleSpan) {
+    sampledImpulse -= impacts[firstImpact++].impulsePerArea;
+  }
+  if (firstImpact >= 4096) {
+    impacts.splice(0,firstImpact);
+    firstImpact = 0;
+  }
   while (flashes.length && flashes[0].time < simTime-7) flashes.shift();
   if (simTime-lastReading >= 7) {
     const measured = updateReadouts();
@@ -347,10 +454,9 @@ function advance() {
 function updateReadouts() {
   const elapsed = Math.min(sampleSpan,simTime-newerThan);
   const enough = elapsed >= 35 || !particles.length;
-  const impulsePerArea = impacts.reduce((sum,event) => sum + event.impulsePerArea,0);
-  const pressure = enough ? (elapsed > 0 ? impulsePerArea/(elapsed*1e-12)/1000 : 0) : null;
+  const pressure = enough ? (elapsed > 0 ? Math.max(0,sampledImpulse)/(elapsed*1e-12)/1000 : 0) : null;
   byId("measured").textContent = pressure === null ? "—" : decimal.format(pressure);
-  byId("rate").textContent = enough ? number.format(elapsed > 0 ? Math.round(1000*impacts.length/elapsed) : 0) : "—";
+  byId("rate").textContent = enough ? number.format(elapsed > 0 ? Math.round(1000*(impacts.length-firstImpact)/elapsed) : 0) : "—";
   return pressure;
 }
 function drawChamber() {
@@ -377,10 +483,11 @@ function drawChamber() {
   ctx.clip();
   ctx.fillStyle = "#79e7d1";
   ctx.beginPath();
+  const dot = particles.length > 1000 ? 1.6 : particles.length > 300 ? 2.1 : 2.7;
   for (const p of particles) {
     const x = x0+p.x*scale, y = y0+p.y*scale;
-    ctx.moveTo(x+2.7,y);
-    ctx.arc(x,y,2.7,0,2*Math.PI);
+    ctx.moveTo(x+dot,y);
+    ctx.arc(x,y,dot,0,2*Math.PI);
   }
   ctx.fill();
   ctx.restore();
@@ -401,11 +508,14 @@ function drawChamber() {
   ctx.font = "17px system-ui";
   ctx.fillText(number.format(width)+" nm",x0+w/2,386);
 }
+function particleEnergy(p) {
+  return mass * (p.vx*p.vx + p.vy*p.vy) * 1e6 / (2 * joulesPerMeV);
+}
 function energyDistribution() {
   const counts = Array(overflowBin + 1).fill(0);
   let total = 0;
   for (const p of particles) {
-    const energy = mass * (p.vx*p.vx + p.vy*p.vy) * 1e6 / (2 * joulesPerMeV);
+    const energy = particleEnergy(p);
     counts[Math.min(Math.floor(energy/energyBinSize),overflowBin)]++;
     total += energy;
   }
@@ -611,10 +721,243 @@ function reset() {
   setRunning(true);
   apply(defaults,true);
 }
+const thermalCanvas = byId("thermal-canvas");
+const thermalCtx = thermalCanvas.getContext("2d");
+const thermalChart = byId("thermal-history");
+const thermalChartCtx = thermalChart.getContext("2d");
+const thermalWidth = 36, middle = thermalWidth/2, thermalRadius = 0.09;
+const thermalParticles = [], thermalReadings = [];
+const thermalPalette = Array.from({length:21},(_,i) => {
+  const stops = [[87,187,255],[183,152,237],[255,113,110]];
+  const leg = i < 10 ? 0 : 1;
+  const t = (i-leg*10)/10;
+  const rgb = stops[leg].map((value,j) => Math.round(value+(stops[leg+1][j]-value)*t));
+  return "rgb(" + rgb.join(",") + ")";
+});
+const colorBuckets = thermalPalette.map(() => []);
+let dividerClosed = true, thermalRunning = true;
+let thermalTime = 0, thermalAge = 0, thermalAccumulator = 0, lastThermalSample = 0;
+let thermalStats = [];
+
+function resetThermal() {
+  thermalParticles.length = 0;
+  for (const [side,temperature] of [750,150].entries()) {
+    const population = [];
+    for (let i=0;i<240;i++) population.push(newParticle(population,side*middle,(side+1)*middle,thermalRadius));
+    setKineticTemperature(population,temperature);
+    for (const p of population) {
+      p.energy = particleEnergy(p);
+      p.recentEnergy = p.energy;
+      thermalParticles.push(p);
+    }
+  }
+  dividerClosed = true;
+  thermalRunning = true;
+  thermalTime = 0;
+  thermalAge = 0;
+  thermalAccumulator = 0;
+  lastThermalSample = 0;
+  thermalReadings.length = 0;
+  byId("release-divider").disabled = false;
+  byId("divider-state").textContent = "隔板關閉";
+  thermalCanvas.setAttribute("aria-label","熱平衡分子動畫，左側高溫、右側低溫，隔板已關閉");
+  byId("thermal-play").textContent = "暫停";
+  measureThermal();
+  drawThermal();
+}
+function measureThermal() {
+  const areas = [{total:0,count:0},{total:0,count:0}];
+  const weight = 1-Math.exp(-(thermalAge-lastThermalSample)/350);
+  for (const p of thermalParticles) {
+    const area = areas[p.x<middle ? 0 : 1];
+    p.energy = particleEnergy(p);
+    p.recentEnergy += weight*(p.energy-p.recentEnergy);
+    area.total += p.energy;
+    area.count++;
+  }
+  thermalStats = areas.map(area => {
+    const energy = area.count ? area.total/area.count : null;
+    return {energy,temperature:energy === null ? null : energy*joulesPerMeV/boltzmann};
+  });
+  for (const [i,side] of ["left","right"].entries()) {
+    const {energy,temperature} = thermalStats[i];
+    byId(side+"-temp").textContent = temperature === null ? "—" : number.format(Math.round(temperature));
+    byId(side+"-energy").textContent = energy === null ? "—" : decimal.format(energy);
+  }
+  if (!dividerClosed || !thermalReadings.length) {
+    thermalReadings.push({time:thermalTime,temperatures:thermalStats.map(area => area.temperature)});
+    while (thermalReadings.length > 241) thermalReadings.shift();
+  }
+  lastThermalSample = thermalAge;
+}
+function advanceThermal() {
+  for (const p of thermalParticles) {
+    const startedLeft = p.x < middle;
+    p.x += p.vx*dt;
+    p.y += p.vy*dt;
+    const minX = dividerClosed && !startedLeft ? middle : 0;
+    const maxX = dividerClosed && startedLeft ? middle : thermalWidth;
+    reflect(p,"x",maxX,null,null,"y",minX,thermalRadius,null);
+    reflect(p,"y",height,null,null,"x",0,thermalRadius,null);
+  }
+  collide(thermalParticles,thermalWidth,thermalRadius,dividerClosed ? middle : null);
+  thermalAge += dt;
+  if (!dividerClosed) thermalTime += dt;
+}
+function thermalColorIndex(energy) {
+  return clamp(Math.round(20*energy/80),0,20);
+}
+function drawThermal() {
+  const scale = 22.5, x0 = 75, y0 = 30;
+  const halfWidth = middle*scale, h = height*scale, dividerX = x0+halfWidth;
+  thermalCtx.clearRect(0,0,960,420);
+  thermalCtx.fillStyle = "#0a171c";
+  thermalCtx.fillRect(x0,y0,2*halfWidth,h);
+  thermalCtx.globalAlpha = .23;
+  for (const [i,area] of thermalStats.entries()) {
+    thermalCtx.fillStyle = thermalPalette[thermalColorIndex(area.energy ?? 0)];
+    thermalCtx.fillRect(x0+i*halfWidth,y0,halfWidth,h);
+  }
+  thermalCtx.globalAlpha = 1;
+  thermalCtx.strokeStyle = "#7b9596";
+  thermalCtx.lineWidth = 3;
+  thermalCtx.strokeRect(x0,y0,2*halfWidth,h);
+  thermalCtx.strokeStyle = dividerClosed ? "#e9eae4" : "#879797";
+  thermalCtx.lineWidth = dividerClosed ? 7 : 1.5;
+  thermalCtx.setLineDash(dividerClosed ? [] : [7,8]);
+  thermalCtx.beginPath();
+  thermalCtx.moveTo(dividerX,y0);
+  thermalCtx.lineTo(dividerX,y0+h);
+  thermalCtx.stroke();
+  thermalCtx.setLineDash([]);
+  for (const bucket of colorBuckets) bucket.length = 0;
+  const smooth = byId("smooth-energy").checked;
+  for (const p of thermalParticles) {
+    const energy = smooth ? p.recentEnergy : particleEnergy(p);
+    colorBuckets[thermalColorIndex(energy)].push(p);
+  }
+  for (const [i,bucket] of colorBuckets.entries()) {
+    thermalCtx.fillStyle = thermalPalette[i];
+    thermalCtx.beginPath();
+    for (const p of bucket) {
+      const x = x0+p.x*scale, y = y0+p.y*scale;
+      thermalCtx.moveTo(x+3.5,y);
+      thermalCtx.arc(x,y,3.5,0,2*Math.PI);
+    }
+    thermalCtx.fill();
+  }
+}
+function drawThermalHistory() {
+  const w = thermalChart.clientWidth, h = thermalChart.clientHeight;
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (thermalChart.width !== Math.round(w*dpr) || thermalChart.height !== Math.round(h*dpr)) {
+    thermalChart.width = Math.round(w*dpr);
+    thermalChart.height = Math.round(h*dpr);
+  }
+  const c = thermalChartCtx;
+  c.setTransform(dpr,0,0,dpr,0,0);
+  c.clearRect(0,0,w,h);
+  const lastTime = Math.max(2000,thermalTime);
+  const firstTime = Math.max(0,lastTime-2000);
+  const left = 34, right = w-14, top = 24, bottom = h-37;
+  const x = time => left + (right-left)*(time-firstTime)/(lastTime-firstTime);
+  const y = temperature => bottom - (bottom-top)*temperature/900;
+  c.fillStyle = "#b7cdca";
+  c.font = "12px system-ui";
+  c.textAlign = "left";
+  c.fillText("溫度（K）",left,14);
+  c.textAlign = "right";
+  c.strokeStyle = "#345154";
+  c.lineWidth = 1;
+  for (const t of [0,300,600,900]) {
+    c.fillText(t,left-5,y(t)+4);
+    c.beginPath();c.moveTo(left,y(t));c.lineTo(right,y(t));c.stroke();
+  }
+  c.textAlign = "center";
+  for (let i=0;i<=4;i++) {
+    const time = firstTime+i*(lastTime-firstTime)/4;
+    c.fillText(decimal.format(time/1000),x(time),bottom+15);
+  }
+  c.fillText("抽開隔板後的模擬時間（ns）",(left+right)/2,h-3);
+  for (const [i,color] of ["#ff918b","#8bd0ff"].entries()) {
+    c.strokeStyle = color;c.fillStyle = color;c.lineWidth = 2;
+    c.beginPath();
+    let lastPoint = null;
+    for (const reading of thermalReadings) {
+      const t = reading.temperatures[i];
+      if (reading.time < firstTime || t === null) continue;
+      if (lastPoint) c.lineTo(x(reading.time),y(t));
+      else c.moveTo(x(reading.time),y(t));
+      lastPoint = {x:x(reading.time),y:y(t)};
+    }
+    c.stroke();
+    if (lastPoint) {
+      c.beginPath();c.arc(lastPoint.x,lastPoint.y,3,0,2*Math.PI);c.fill();
+    }
+  }
+}
+function setLab(lab) {
+  activeLab = lab;
+  for (const id of ["ideal","thermal"]) {
+    const selected = id === activeLab;
+    byId(id+"-lab").hidden = !selected;
+    byId(id+"-tab").setAttribute("aria-selected",String(selected));
+    byId(id+"-tab").tabIndex = selected ? 0 : -1;
+  }
+  if (activeLab === "thermal") {
+    if (!thermalParticles.length) resetThermal();
+    drawThermal();
+    drawThermalHistory();
+  } else render();
+}
+function navigateLab(lab) {
+  setLab(lab);
+  const hash = lab === "thermal" ? "#thermal" : "";
+  if (location.hash !== hash) window.history.pushState(null,"",location.pathname+location.search+hash);
+}
+for (const id of ["ideal","thermal"]) {
+  const tab = byId(id+"-tab");
+  tab.addEventListener("click",() => navigateLab(id));
+  tab.addEventListener("keydown",event => {
+    if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? "ideal" : event.key === "End" || id === "ideal" ? "thermal" : "ideal";
+    navigateLab(next);
+    byId(next+"-tab").focus();
+  });
+}
+window.addEventListener("popstate",() => setLab(location.hash === "#thermal" ? "thermal" : "ideal"));
+byId("release-divider").addEventListener("click",() => {
+  dividerClosed = false;
+  byId("release-divider").disabled = true;
+  byId("divider-state").textContent = "隔板已抽開";
+  thermalCanvas.setAttribute("aria-label","熱平衡分子動畫，兩側的分子正混合並碰撞");
+  drawThermal();
+});
+byId("thermal-play").addEventListener("click",() => {
+  thermalRunning = !thermalRunning;
+  thermalAccumulator = 0;
+  byId("thermal-play").textContent = thermalRunning ? "暫停" : "播放";
+});
+byId("thermal-reset").addEventListener("click",() => {
+  resetThermal();
+  drawThermalHistory();
+});
+byId("smooth-energy").addEventListener("change",drawThermal);
+
 function frame(now) {
   const elapsed = Math.min(0.06,(now-(previousFrame ?? now))/1000);
   previousFrame = now;
-  if (running) {
+  if (activeLab === "thermal" && thermalRunning) {
+    thermalAccumulator += elapsed * 200;
+    while (thermalAccumulator >= dt) {advanceThermal();thermalAccumulator -= dt;}
+    if (thermalAge-lastThermalSample >= 12) {
+      measureThermal();
+      if (!dividerClosed) drawThermalHistory();
+    }
+    drawThermal();
+  } else if (activeLab === "ideal" && running) {
     accumulator += elapsed * 36 * Number(byId("speed").value);
     while (accumulator >= dt) {advance();accumulator -= dt;}
     checkExperiment();
@@ -664,7 +1007,7 @@ wall.addEventListener("keydown", event => {
 document.querySelectorAll("[data-preset]").forEach(button => {
   button.addEventListener("click", () => {
     const key = button.dataset.preset;
-    const target = {temperature:600, volume:1920, count:180};
+    const target = {temperature:600, volume:1920, count:2400};
     apply(defaults);
     experiment = {at:simTime+120,next:{...defaults,[key]:target[key]}};
     byId("experiment-status").textContent = "正在量測基準狀態。";
@@ -682,8 +1025,12 @@ byId("reset").addEventListener("click",reset);
 byId("flash").addEventListener("change", () => {flashes.length = 0;render();});
 byId("pair").addEventListener("change", () => {cancelExperiment();apply(settings);});
 byId("pressure-history").addEventListener("toggle",render);
-window.addEventListener("resize",render);
+window.addEventListener("resize",() => {
+  if (activeLab === "thermal") drawThermalHistory();
+  else render();
+});
 reset();
+setLab(location.hash === "#thermal" ? "thermal" : "ideal");
 requestAnimationFrame(frame);
 </script>
 </body>
