@@ -85,6 +85,24 @@ input[type=checkbox]{accent-color:var(--lime);width:16px;height:16px}
 .thermal-notes{color:var(--muted);font-size:.875rem}
 .thermal-notes label{display:flex;gap:8px;align-items:start;color:var(--ink);cursor:pointer}
 .thermal-notes input{flex-shrink:0}
+.joule-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:18px;align-items:start}
+.joule-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.joule-metrics strong{color:var(--amber)}
+.joule-figure{background:#0a1a1d}
+.joule-apparatus{position:relative;max-width:670px;margin:auto}
+#joule-canvas{display:block;width:100%;height:auto}
+#joule-crank{position:absolute;top:6.25%;left:43.8%;width:12.4%;height:23%;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;cursor:grab}
+#joule-crank.is-turning{cursor:grabbing}
+.joule-caption{padding:10px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
+.joule-notes{gap:13px}
+.joule-notes p,.joule-source{color:var(--muted);font-size:.875rem}
+.joule-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#joule-once{color:#162407;background:var(--lime);border-color:var(--lime);font-weight:750}
+.joule-note-gap{border-top:1px solid var(--line);padding-top:12px}
+.joule-work{font-variant-numeric:tabular-nums}
+.joule-source p{margin:7px 0}
+@media(max-width:830px){.joule-layout{grid-template-columns:minmax(0,1fr)}.joule-notes{grid-template-columns:1fr}}
+@media(max-width:440px){.joule-metrics .metric strong{font-size:1.4rem}.joule-metrics .metric small{display:block}}
 @media(max-width:930px){.thermal-layout{grid-template-columns:minmax(0,1fr)}.thermal-notes{grid-template-columns:1fr}}
 footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 0}summary{cursor:pointer}a{color:var(--cyan)}
 @media(max-width:830px){.layout{grid-template-columns:1fr} aside{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.presets,.switches{grid-column:1/-1}}
@@ -97,6 +115,7 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
   <nav class="lab-tabs" role="tablist" aria-label="實驗分頁">
     <button type="button" id="ideal-tab" role="tab" aria-controls="ideal-lab" aria-selected="true">理想氣體碰撞</button>
     <button type="button" id="thermal-tab" role="tab" aria-controls="thermal-lab" aria-selected="false" tabindex="-1">熱平衡</button>
+    <button type="button" id="joule-tab" role="tab" aria-controls="joule-lab" aria-selected="false" tabindex="-1">焦耳的功當量</button>
   </nav>
   <section id="ideal-lab" role="tabpanel" aria-labelledby="ideal-tab">
   <header>
@@ -230,6 +249,46 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
         <p>讀數依分子目前所在的半區計算。平面模型以平均平移動能除以波茲曼常數換算絕對溫度。</p>
       </aside>
     </div>
+  </section>
+  <section id="joule-lab" role="tabpanel" aria-labelledby="joule-tab" hidden>
+    <header>
+      <div><h1>焦耳的功當量實驗</h1><p>重物下降帶動水中的葉片。重複幾次，看看溫度升了多少。</p></div>
+      <div class="formula" aria-label="一卡約等於四點一八六焦耳">1 cal ≈ 4.186 J</div>
+    </header>
+    <div class="joule-layout">
+      <section class="card" aria-label="焦耳裝置正面與量測結果">
+        <div class="metrics joule-metrics">
+          <div class="metric"><span>重物落下</span><strong id="joule-count">0</strong> <small>次</small></div>
+          <div class="metric"><span>水溫</span><strong id="joule-temperature">20.000</strong> <small>°C</small></div>
+          <div class="metric"><span>累計溫升 ΔT</span><strong id="joule-change">0.000</strong> <small>°C</small></div>
+        </div>
+        <div class="joule-figure">
+          <div class="joule-apparatus">
+            <canvas id="joule-canvas" width="900" height="480" role="img" aria-label="正面裝置，中央為旋轉柄和裝水的容器，兩側是滑輪及重物"></canvas>
+            <button type="button" id="joule-crank" aria-label="旋轉柄" aria-describedby="joule-guide"></button>
+          </div>
+        </div>
+        <p class="joule-caption" id="joule-status" role="status">轉動旋轉柄抬升重物，放手就會下降。</p>
+      </section>
+      <aside class="card joule-notes" aria-label="焦耳實驗操作">
+        <h2>手動操作</h2>
+        <p id="joule-guide">按住綠色握把，順時針拖一圈可抬到最高。放手後，重物會帶動葉片並使水升溫。也可以按「示範一次」。</p>
+        <button type="button" id="joule-once">示範一次</button>
+        <h2 class="joule-note-gap">自動加速</h2>
+        <div class="joule-actions">
+          <button type="button" id="joule-ten">再做 10 次</button>
+          <button type="button" id="joule-twenty">再做 20 次</button>
+          <button type="button" id="joule-stop" disabled>本輪後停止</button>
+          <button type="button" id="joule-reset">重設</button>
+        </div>
+        <p class="joule-work">累計傳入的機械功 <strong id="joule-work">0</strong> J</p>
+      </aside>
+    </div>
+    <details class="history joule-source">
+      <summary>焦耳的原始數據與模擬設定</summary>
+      <p>焦耳在 1850 年的〈論熱的機械當量〉中記錄，水的實驗每組落下 20 次，每次約 63 英吋（1.60 m），每組約 35 分鐘。扣除環境熱交換等影響後，平均升溫 0.563209 °F，換算約 0.313 °C。由整組平均推算，每次約 0.0156 °C。<a href="https://commons.princeton.edu/josephhenry/wp-content/uploads/sites/71/2021/02/Joule.pdf#page=6">原始論文，水的實驗與表 I（頁 66–70）</a></p>
+      <p>模擬採用該組的平均校正功和溫升，起始水溫設為 20.000 °C。溫升與落下距離成正比，落下半程就只計半程的功和溫升。畫面簡化了捲繩與接軸步驟，並加快播放。溫度計的色柱使用放大的溫升刻度。</p>
+    </details>
   </section>
 </main>
 <script>
@@ -897,9 +956,14 @@ function drawThermalHistory() {
     }
   }
 }
+const labs = ["ideal","thermal","joule"];
+function labAtLocation() {
+  const lab = location.hash.slice(1);
+  return labs.includes(lab) ? lab : "ideal";
+}
 function setLab(lab) {
   activeLab = lab;
-  for (const id of ["ideal","thermal"]) {
+  for (const id of labs) {
     const selected = id === activeLab;
     byId(id+"-lab").hidden = !selected;
     byId(id+"-tab").setAttribute("aria-selected",String(selected));
@@ -909,25 +973,35 @@ function setLab(lab) {
     if (!thermalParticles.length) resetThermal();
     drawThermal();
     drawThermalHistory();
-  } else render();
+  } else if (activeLab === "joule") drawJoule();
+  else render();
 }
 function navigateLab(lab) {
   setLab(lab);
-  const hash = lab === "thermal" ? "#thermal" : "";
+  const hash = lab === "ideal" ? "" : "#"+lab;
   if (location.hash !== hash) window.history.pushState(null,"",location.pathname+location.search+hash);
 }
-for (const id of ["ideal","thermal"]) {
+for (const [i,id] of labs.entries()) {
   const tab = byId(id+"-tab");
   tab.addEventListener("click",() => navigateLab(id));
   tab.addEventListener("keydown",event => {
     if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
     event.preventDefault();
-    const next = event.key === "Home" ? "ideal" : event.key === "End" || id === "ideal" ? "thermal" : "ideal";
+    const keyTargets = {
+      Home:labs[0], End:labs.at(-1),
+      ArrowLeft:labs[(i+labs.length-1)%labs.length],
+      ArrowRight:labs[(i+1)%labs.length]
+    };
+    const next = keyTargets[event.key];
     navigateLab(next);
     byId(next+"-tab").focus();
   });
 }
-window.addEventListener("popstate",() => setLab(location.hash === "#thermal" ? "thermal" : "ideal"));
+window.addEventListener("popstate",() => setLab(labAtLocation()));
+window.addEventListener("hashchange",() => {
+  const lab = labAtLocation();
+  if (activeLab !== lab) setLab(lab);
+});
 byId("release-divider").addEventListener("click",() => {
   dividerClosed = false;
   byId("release-divider").disabled = true;
@@ -946,10 +1020,271 @@ byId("thermal-reset").addEventListener("click",() => {
 });
 byId("smooth-energy").addEventListener("change",drawThermal);
 
+const jouleCanvas = byId("joule-canvas");
+const jc = jouleCanvas.getContext("2d");
+const crank = byId("joule-crank");
+const jouleTempAtStart = 20;
+// Joule (1850), water-friction series, pp. 69–70. The published mean covers 20 falls.
+const jouleRisePerFall = 0.563209 * 5 / 9 / 20;
+const jouleWorkPerFall = 6067.114 * 1.3558179483314 / 20;
+const crankX = 450, crankY = 85, crankRadius = 36, fullTurn = 2*Math.PI;
+const jouleStarts = [byId("joule-once"),byId("joule-ten"),byId("joule-twenty")];
+const jouleStop = byId("joule-stop");
+let jouleHeight = 0, jouleCount = 0, jouleDistance = 0;
+let joulePhase = "ready", joulePhaseTime = 0, jouleFallStart = 0;
+let joulePlan = null, jouleDrag = null;
+
+function jouleReadings() {
+  const fallingDistance = joulePhase === "falling" ? jouleFallStart-jouleHeight : 0;
+  const distance = jouleDistance+fallingDistance;
+  const rise = jouleRisePerFall*distance;
+  const readings = {
+    "joule-count":number.format(jouleCount),
+    "joule-temperature":(jouleTempAtStart+rise).toFixed(3),
+    "joule-change":rise.toFixed(3),
+    "joule-work":number.format(Math.round(jouleWorkPerFall*distance))
+  };
+  for (const [id,value] of Object.entries(readings)) {
+    if (byId(id).textContent !== value) byId(id).textContent = value;
+  }
+  return {rise,temperature:readings["joule-temperature"]};
+}
+function jouleLabel(message) {
+  byId("joule-status").textContent = message;
+}
+function jouleControlState() {
+  for (const button of jouleStarts) button.disabled = joulePhase !== "ready";
+  crank.disabled = joulePhase === "lifting" || joulePhase === "falling";
+  jouleStop.disabled = !joulePlan?.automatic || joulePlan.stop;
+}
+function startJouleFall() {
+  if (jouleHeight < .003) {
+    jouleHeight = 0;
+    joulePhase = "ready";
+    jouleLabel("按住綠色握把，順時針轉動即可抬升重物。");
+    jouleControlState();
+    drawJoule();
+    return;
+  }
+  jouleFallStart = jouleHeight;
+  joulePhaseTime = 0;
+  joulePhase = "falling";
+  if (!joulePlan?.automatic) jouleLabel("重物下降中。觀察葉片與溫度計。");
+  jouleControlState();
+  drawJoule();
+}
+function startJouleLift(cycles) {
+  if (joulePhase !== "ready") return;
+  joulePlan = {target:cycles,complete:0,automatic:cycles>1,stop:false};
+  joulePhase = "lifting";
+  joulePhaseTime = 0;
+  jouleLabel(cycles>1 ? "自動加速 0／"+cycles+" 次" : "旋轉柄正在抬升重物。");
+  jouleControlState();
+}
+function tickJoule(elapsed) {
+  if (joulePhase === "ready" || joulePhase === "winding") return;
+  const automatic = joulePlan?.automatic;
+  joulePhaseTime += elapsed;
+  if (joulePhase === "lifting") {
+    jouleHeight = Math.min(1,joulePhaseTime/(automatic ? .22 : .95));
+    if (jouleHeight >= 1) startJouleFall();
+  } else {
+    const duration = automatic ? .43 : Math.max(.45,3.5*jouleFallStart);
+    const progress = Math.min(1,joulePhaseTime/duration);
+    jouleHeight = jouleFallStart*(1-progress);
+    if (progress >= 1) {
+      jouleDistance += jouleFallStart;
+      jouleCount++;
+      if (joulePlan) joulePlan.complete++;
+      if (joulePlan && !joulePlan.stop && joulePlan.complete<joulePlan.target) {
+        joulePhase = "lifting";
+        joulePhaseTime = 0;
+        jouleLabel("自動加速 "+joulePlan.complete+"／"+joulePlan.target+" 次");
+      } else {
+        joulePhase = "ready";
+        jouleLabel(joulePlan?.automatic ? "已完成本批 "+joulePlan.complete+" 次。" : "這次下降完成。可再轉動旋轉柄。");
+        joulePlan = null;
+      }
+      jouleControlState();
+    }
+  }
+  drawJoule();
+}
+function jouleShape(x,y,w,h,r,fill,stroke) {
+  jc.beginPath();
+  jc.roundRect(x,y,w,h,r);
+  jc.fillStyle = fill;
+  jc.fill();
+  if (stroke) {
+    jc.strokeStyle = stroke;
+    jc.lineWidth = 1.5;
+    jc.stroke();
+  }
+}
+function jouleCircle(x,y,r,fill,stroke) {
+  jc.beginPath();
+  jc.arc(x,y,r,0,fullTurn);
+  jc.fillStyle = fill;
+  jc.fill();
+  if (stroke) {
+    jc.strokeStyle = stroke;
+    jc.lineWidth = 2;
+    jc.stroke();
+  }
+}
+function jouleLine(points,color,weight) {
+  jc.beginPath();
+  jc.moveTo(...points[0]);
+  for (const point of points.slice(1)) jc.lineTo(...point);
+  jc.strokeStyle = color;
+  jc.lineWidth = weight;
+  jc.stroke();
+}
+function drawJoule() {
+  const {rise,temperature} = jouleReadings();
+  const weightTop = 376-142*jouleHeight;
+  const turning = joulePhase === "falling";
+  const angle = fullTurn*(joulePhase === "falling" ? jouleFallStart : jouleHeight);
+  const bladeAngle = fullTurn*7*(jouleDistance+(turning ? jouleFallStart-jouleHeight : 0));
+  jc.clearRect(0,0,900,480);
+  jc.fillStyle = "#0a1a1d";
+  jc.fillRect(0,0,900,480);
+  jouleShape(92,26,716,16,5,"#344d4e");
+  jouleShape(106,442,688,16,5,"#394b45");
+  jouleShape(114,31,15,107,5,"#344d4e");
+  jouleShape(771,31,15,107,5,"#344d4e");
+  jouleLine([[120,weightTop],[120,132],[145,109],[417,147]],"#d2b181",3);
+  jouleLine([[780,weightTop],[780,132],[755,109],[483,147]],"#d2b181",3);
+  for (const x of [145,755]) {
+    jouleCircle(x,133,26,"#5c4032","#c98d59");
+    jouleCircle(x,133,19,"#8c5f43","#d6a474");
+    jouleCircle(x,133,6,"#283d3e","#e0bd9d");
+  }
+  const brass = jc.createLinearGradient(91,0,149,0);
+  brass.addColorStop(0,"#876034");brass.addColorStop(.5,"#daa961");brass.addColorStop(1,"#936934");
+  for (const x of [120,780]) {
+    jouleCircle(x,weightTop+3,6,"#2d2621","#d2ad80");
+    jouleShape(x-28,weightTop+7,56,43,9,brass,"#e9bc7c");
+    jouleShape(x-24,weightTop+11,48,8,4,"#dcb27d");
+  }
+  jouleLine([[450,100],[450,410]],"#a4b6ac",8);
+  jouleShape(416,132,68,43,8,"#483c35","#b88b61");
+  for (let y=138;y<172;y+=6) jouleLine([[421,y],[479,y]],"#caa078",1.5);
+  const copper = jc.createLinearGradient(267,0,633,0);
+  copper.addColorStop(0,"#653b26");copper.addColorStop(.18,"#b67c56");
+  copper.addColorStop(.49,"#ddb893");copper.addColorStop(.82,"#ad6f4d");copper.addColorStop(1,"#694029");
+  jouleShape(267,220,366,213,23,copper,"#e4bb91");
+  jouleShape(280,234,340,182,13,"#162e31","#bac8b7");
+  jouleShape(282,267,336,146,11,"#18494e");
+  jouleLine([[287,267],[613,267]],"#65cfbf",2);
+  for (const y of [299,351,396]) {
+    jouleShape(283,y-3,47,6,2,"#7a9992");
+    jouleShape(570,y-3,46,6,2,"#7a9992");
+  }
+  jouleLine([[450,220],[450,406]],"#dcc48e",7);
+  for (const y of [299,350,395]) {
+    const reach = 52 + 42 * Math.abs(Math.cos(bladeAngle+y*.035));
+    jouleShape(450-reach,y-5,reach*2,10,3,"#e0ad74","#f0cb95");
+    jouleCircle(450,y,7,"#a37348","#ecc197");
+  }
+  if (turning) {
+    for (const [i,y] of [281,325,376].entries()) {
+      const shift = Math.sin(bladeAngle+2*i)*13;
+      jouleLine([[307+shift,y],[358+shift,y]],"#58b3aa",2);
+      jouleLine([[542-shift,y],[593-shift,y]],"#58b3aa",2);
+    }
+  }
+  jouleShape(259,216,382,19,7,copper,"#d2b295");
+  jouleShape(536,178,19,162,9,"#1a3238","#c3d3ca");
+  jouleLine([[546,329],[546,202]],"#4b6461",5);
+  const thermometerScale = Math.max(.5,Math.ceil(rise/.5)*.5);
+  jouleLine([[546,329],[546,329-122*rise/thermometerScale]],"#ffce82",5);
+  jouleCircle(546,331,8,"#ffce82","#d9b67a");
+  for (let y=203;y<=320;y+=13) jouleLine([[552,y],[558,y]],"#c5d6ca",1);
+  jouleLine([[556,192],[616,192],[628,209]],"#9eb6ae",1.4);
+  jouleShape(615,205,143,66,10,"#102426","#66817b");
+  jc.textAlign = "center";
+  jc.fillStyle = "#c8d9cd";
+  jc.font = "15px system-ui";
+  jc.fillText("溫度計",686,225);
+  jc.fillStyle = "#ffce82";
+  jc.font = "bold 23px system-ui";
+  jc.fillText(temperature+" °C",686,252);
+  jouleCircle(crankX,crankY,41,"#193236","#5e7a78");
+  jouleCircle(crankX,crankY,31,"#142529","#394f4d");
+  const handleX = crankX+crankRadius*Math.cos(angle);
+  const handleY = crankY+crankRadius*Math.sin(angle);
+  jouleLine([[crankX,crankY],[handleX,handleY]],"#c7d5bd",7);
+  jouleCircle(crankX,crankY,7,"#8ea7a0","#d4ddd5");
+  jouleCircle(handleX,handleY,10,"#d5fa80","#edf9c9");
+  jc.font = "16px system-ui";
+  jc.fillStyle = "#c8d9cd";
+  jc.fillText("旋轉柄",519,91);
+  jc.fillText("重物",120,474);
+  jc.fillText("重物",780,474);
+  jc.fillText("絕熱容器與攪拌葉片",450,474);
+}
+function crankAngle(event) {
+  const box = jouleCanvas.getBoundingClientRect();
+  const x = (event.clientX-box.left)*jouleCanvas.width/box.width;
+  const y = (event.clientY-box.top)*jouleCanvas.height/box.height;
+  return Math.atan2(y-crankY,x-crankX);
+}
+function moveCrank(event) {
+  if (jouleDrag?.id !== event.pointerId) return;
+  const nextAngle = crankAngle(event);
+  const delta = Math.atan2(Math.sin(nextAngle-jouleDrag.angle),Math.cos(nextAngle-jouleDrag.angle));
+  jouleDrag.angle = nextAngle;
+  jouleHeight = clamp(jouleHeight+delta/fullTurn,0,1);
+  drawJoule();
+}
+crank.addEventListener("pointerdown",event => {
+  if (event.button !== 0 || joulePhase !== "ready") return;
+  jouleDrag = {id:event.pointerId,angle:crankAngle(event)};
+  crank.setPointerCapture(event.pointerId);
+  crank.classList.add("is-turning");
+  joulePhase = "winding";
+  jouleLabel("抬升重物中。放手即可觀察下降。");
+  jouleControlState();
+});
+crank.addEventListener("pointermove",moveCrank);
+crank.addEventListener("pointerup",moveCrank);
+crank.addEventListener("lostpointercapture",event => {
+  if (jouleDrag?.id !== event.pointerId) return;
+  jouleDrag = null;
+  crank.classList.remove("is-turning");
+  startJouleFall();
+});
+crank.addEventListener("click",event => {
+  if (event.detail === 0) startJouleLift(1);
+});
+for (const [i,cycles] of [1,10,20].entries()) {
+  jouleStarts[i].addEventListener("click",() => startJouleLift(cycles));
+}
+jouleStop.addEventListener("click",() => {
+  if (!joulePlan?.automatic) return;
+  joulePlan.stop = true;
+  jouleControlState();
+  jouleLabel("正在完成本輪，重物落下後會停止。");
+});
+byId("joule-reset").addEventListener("click",() => {
+  const pointer = jouleDrag?.id;
+  jouleDrag = null;
+  if (pointer !== undefined && crank.hasPointerCapture(pointer)) crank.releasePointerCapture(pointer);
+  crank.classList.remove("is-turning");
+  joulePhase = "ready";
+  joulePlan = null;
+  jouleHeight = jouleCount = jouleDistance = 0;
+  jouleLabel("轉動旋轉柄抬升重物，放手就會下降。");
+  jouleControlState();
+  drawJoule();
+});
+
 function frame(now) {
   const elapsed = Math.min(0.06,(now-(previousFrame ?? now))/1000);
   previousFrame = now;
-  if (activeLab === "thermal" && thermalRunning) {
+  if (activeLab === "joule") tickJoule(elapsed);
+  else if (activeLab === "thermal" && thermalRunning) {
     thermalAccumulator += elapsed * 200;
     while (thermalAccumulator >= dt) {advanceThermal();thermalAccumulator -= dt;}
     if (thermalAge-lastThermalSample >= 12) {
@@ -1027,10 +1362,11 @@ byId("pair").addEventListener("change", () => {cancelExperiment();apply(settings
 byId("pressure-history").addEventListener("toggle",render);
 window.addEventListener("resize",() => {
   if (activeLab === "thermal") drawThermalHistory();
+  else if (activeLab === "joule") drawJoule();
   else render();
 });
 reset();
-setLab(location.hash === "#thermal" ? "thermal" : "ideal");
+setLab(labAtLocation());
 requestAnimationFrame(frame);
 </script>
 </body>
