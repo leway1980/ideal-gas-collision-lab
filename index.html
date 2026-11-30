@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="調整粒子數、溫度和體積，觀察分子撞牆如何產生壓力。">
+<title>理想氣體碰撞實驗室</title>
+<style>
+:root{color-scheme:dark;--bg:#091719;--surface:#102326;--line:#284347;--ink:#edf5ef;--muted:#a9c0bd;--lime:#d5fa80;--cyan:#72dcca;--amber:#ffce82}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% 0%,#183538 0%,var(--bg) 55%);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.55}
+main{max-width:1380px;margin:auto;padding:clamp(18px,4vw,58px)}
+h1,h2,p{margin:0}h1{font-size:clamp(2rem,5.3vw,4.6rem);line-height:1.12;letter-spacing:-.06em}h2{font-size:1.12rem}
+header{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:26px}
+header p{color:var(--muted);margin-top:12px;font-size:1.05rem}
+.formula{color:var(--lime);font-family:Georgia,serif;font-size:clamp(1.2rem,2.5vw,2rem);white-space:nowrap;letter-spacing:.06em}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,330px);gap:18px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.metric{padding:15px clamp(10px,2vw,23px);min-width:0}
+.metric+.metric{border-left:1px solid var(--line)}
+.metric span{display:block;color:var(--muted);font-size:.875rem}
+.metric strong{font-size:clamp(1.3rem,3vw,2.65rem);font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
+#measured{color:var(--cyan)}#ideal{color:var(--lime)}
+.metric small{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.stage{position:relative;background:#0a1a1d}
+#chamber{display:block;width:100%;height:auto;aspect-ratio:760/420}
+.stage-label{position:absolute;top:13px;left:19px;color:var(--muted);font-size:.875rem;pointer-events:none}
+.transport{padding:13px 17px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line)}
+button,select{font:inherit;font-size:.9rem;border-radius:9px;padding:7px 11px;border:1px solid #456163;background:#1a3235;color:var(--ink);cursor:pointer}
+button:hover,select:hover{border-color:var(--cyan)}button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default;transform:none}
+#play{background:var(--lime);border-color:var(--lime);color:#162407;font-weight:750;min-width:4.5em}
+.speed{margin-left:auto;color:var(--muted);display:flex;align-items:center;gap:8px;font-size:.875rem}
+aside{padding:19px;display:grid;gap:17px}
+.control{display:grid;gap:4px}.control label{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-weight:650}
+output{color:var(--lime);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;margin:4px 0;accent-color:var(--lime);cursor:pointer}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}
+.presets{border-top:1px solid var(--line);padding-top:15px;display:grid;gap:8px}
+.presets button{text-align:left}
+.experiment-status{font-size:.8rem;color:var(--muted);min-height:1.25em}
+.switches{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px;font-size:.9rem}
+.switches label{display:flex;align-items:center;gap:8px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--lime);width:16px;height:16px}
+.history{padding:14px 17px;border-top:1px solid var(--line)}
+.history-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--muted);font-size:.8rem}
+.legend span::before{content:"";display:inline-block;width:13px;height:3px;background:var(--cyan);vertical-align:middle;margin-right:5px}
+.legend span+span::before{background:var(--lime)}
+#history{display:block;width:100%;height:100px;margin-top:4px}
+footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 0}summary{cursor:pointer}a{color:var(--cyan)}
+@media(max-width:830px){.layout{grid-template-columns:1fr} aside{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.presets,.switches{grid-column:1/-1}}
+@media(max-width:540px){header{display:block}.formula{display:block;margin-top:10px}aside{grid-template-columns:1fr}.metric small{display:block}.stage-label{top:7px;left:10px;font-size:.75rem}.speed{margin-left:0}.metric span{font-size:.78rem}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>理想氣體碰撞實驗室</h1><p>改變粒子數、溫度或體積，觀察分子撞牆如何產生壓力。</p></div>
+    <div class="formula" aria-label="壓力乘體積等於粒子數乘波茲曼常數乘溫度"><i>PV</i> = <i>Nk</i><sub>B</sub><i>T</i></div>
+  </header>
+  <div class="layout">
+    <section class="card" aria-label="氣體容器和量測結果">
+      <div class="metrics">
+        <div class="metric"><span>撞牆量測壓力</span><strong id="measured">—</strong> <small>kPa</small></div>
+        <div class="metric"><span>理想氣體預測</span><strong id="ideal">—</strong> <small>kPa</small></div>
+        <div class="metric"><span>撞牆頻率</span><strong id="rate">—</strong> <small>次／ns</small></div>
+      </div>
+      <div class="stage">
+        <div class="stage-label" id="dimensions"></div>
+        <canvas id="chamber" width="760" height="420" role="img" aria-label="氣體容器內的分子運動與碰撞動畫"></canvas>
+      </div>
+      <div class="transport">
+        <button id="play" type="button">暫停</button>
+        <button id="step" type="button" disabled>單步</button>
+        <button id="reset" type="button">重設</button>
+        <label class="speed" for="speed">動畫速度
+          <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </label>
+      </div>
+      <div class="history">
+        <div class="history-head"><h2>壓力變化 <small>（kPa）</small></h2><div class="legend"><span>撞牆量測</span><span>理想氣體預測</span></div></div>
+        <canvas id="history" role="img" aria-label="畫面時間由左至右的量測與預測壓力折線圖"></canvas>
+      </div>
+    </section>
+    <aside class="card" aria-label="實驗控制">
+      <h2>實驗參數</h2>
+      <div class="control">
+        <label for="count">粒子數 N <output id="count-value" for="count"></output></label>
+        <input id="count" type="range" min="0" max="240" step="1" value="90">
+        <div class="ends"><span>0</span><span>240</span></div>
+      </div>
+      <div class="control">
+        <label for="temperature">溫度 T <output id="temperature-value" for="temperature"></output></label>
+        <input id="temperature" type="range" min="100" max="900" step="10" value="300">
+        <div class="ends"><span>100 K</span><span>900 K</span></div>
+      </div>
+      <div class="control">
+        <label for="volume">體積 V <output id="volume-value" for="volume"></output></label>
+        <input id="volume" type="range" min="1600" max="6400" step="160" value="3840">
+        <div class="ends"><span>1,600 nm³</span><span>6,400 nm³</span></div>
+      </div>
+      <div class="presets">
+        <h2>倍增實驗</h2>
+        <button type="button" data-preset="temperature">溫度加倍 · 300 → 600 K</button>
+        <button type="button" data-preset="volume">體積減半 · 3,840 → 1,920 nm³</button>
+        <button type="button" data-preset="count">粒子加倍 · 90 → 180 個</button>
+        <p class="experiment-status" id="experiment-status" role="status">先量測基準，再自動改變選取的參數。</p>
+      </div>
+      <div class="switches">
+        <label><input id="pair" type="checkbox" checked> 模擬粒子間彈性碰撞</label>
+        <label><input id="flash" type="checkbox" checked> 標示撞牆位置</label>
+      </div>
+    </aside>
+  </div>
+  <footer>
+    <details>
+      <summary>模型與量測方式</summary>
+      <p>分子在平面內運動，容器深度固定為 10 nm。調整容器大小時維持設定溫度，適合比較平衡態的氣體定律。粒子間碰撞使用小半徑硬圓盤，以近似稀薄氣體。</p>
+      <p>量測壓力由最近 120 ps 內撞向四面側壁的總衝量，除以側壁總面積與取樣時間。調整參數會重新取樣，累積至少 35 ps 才顯示讀數。有限粒子數使量測值波動。圖中粒子有放大顯示。動畫速度只改變播放快慢。</p>
+      <p>教學參考 <a href="https://phet.colorado.edu/sims/html/gases-intro/latest/gases-intro_all.html?locale=zh_TW">PhET 氣體簡介</a></p>
+    </details>
+  </footer>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const controls = {count:byId("count"), temperature:byId("temperature"), volume:byId("volume")};
+const defaults = {count:90, temperature:300, volume:3840};
+const chamber = byId("chamber");
+const ctx = chamber.getContext("2d");
+const historyCanvas = byId("history");
+const chart = historyCanvas.getContext("2d");
+const height = 16, depth = 10, radius = 0.09;
+const mass = 28 * 1.66053906660e-27;
+const boltzmann = 1.380649e-23;
+const sampleSpan = 120;
+const dt = 0.10;
+const particles = [], impacts = [], readings = [], flashes = [];
+let settings = {...defaults};
+let width = settings.volume / (height * depth);
+let simTime = 0, newerThan = 0, lastReading = 0;
+let accumulator = 0, previousFrame, running = true, experiment = null;
+const number = new Intl.NumberFormat("zh-TW");
+const decimal = new Intl.NumberFormat("zh-TW",{minimumFractionDigits:1,maximumFractionDigits:1});
+const clamp = (x, min, max) => Math.max(min,Math.min(x,max));
+
+function normal() {
+  const a = Math.max(Number.MIN_VALUE,Math.random());
+  return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * Math.random());
+}
+function newParticle() {
+  let x, y;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    x = radius + Math.random() * (width - 2 * radius);
+    y = radius + Math.random() * (height - 2 * radius);
+    if (particles.every(p => (p.x-x)**2 + (p.y-y)**2 >= (2*radius)**2)) break;
+  }
+  return {x,y,vx:normal(),vy:normal()};
+}
+function setKineticTemperature() {
+  if (!particles.length) return;
+  const meanSquare = particles.reduce((sum,p) => sum + p.vx*p.vx + p.vy*p.vy,0) / particles.length;
+  const factor = Math.sqrt(2 * boltzmann * settings.temperature / mass / meanSquare) * 1e-3;
+  for (const p of particles) {
+    p.vx *= factor;
+    p.vy *= factor;
+  }
+}
+function theoreticalPressure() {
+  return settings.count * boltzmann * settings.temperature / (settings.volume * 1e-27) / 1000;
+}
+function apply(next, initial = false) {
+  const nextWidth = next.volume / (height * depth);
+  for (const p of particles) {
+    p.x = radius + (p.x - radius) * (nextWidth - 2 * radius) / (width - 2 * radius);
+  }
+  if (!initial && readings.length) {
+    readings.push({time:simTime,ideal:theoreticalPressure(),measured:updateReadouts()});
+  }
+  width = nextWidth;
+  if (next.count < particles.length) particles.length = next.count;
+  while (particles.length < next.count) {
+    const p = newParticle();
+    const deviation = Math.sqrt(boltzmann * next.temperature / mass) * 1e-3;
+    p.vx *= deviation;
+    p.vy *= deviation;
+    particles.push(p);
+  }
+  settings = {...next};
+  setKineticTemperature();
+  impacts.length = 0;
+  flashes.length = 0;
+  newerThan = simTime;
+  lastReading = simTime;
+  if (initial) readings.length = 0;
+  readings.push({time:simTime,ideal:theoreticalPressure(),measured:null});
+  while (readings.length > 1 && readings[1].time < simTime-480) readings.shift();
+  for (const [key,input] of Object.entries(controls)) input.value = settings[key];
+  byId("count-value").textContent = number.format(settings.count) + " 個";
+  byId("temperature-value").textContent = number.format(settings.temperature) + " K";
+  byId("volume-value").textContent = number.format(settings.volume) + " nm³";
+  byId("dimensions").textContent = "容器寬 " + number.format(width) + " nm";
+  byId("ideal").textContent = decimal.format(theoreticalPressure());
+  updateReadouts();
+  render();
+}
+function hit(side, position, normalSpeed) {
+  impacts.push({time:simTime, impulse:2 * mass * Math.abs(normalSpeed) * 1000});
+  if (byId("flash").checked) flashes.push({side,position,time:simTime});
+}
+function reflect(p, axis, limit, lowSide, highSide, other) {
+  const velocity = axis === "x" ? "vx" : "vy";
+  if (p[axis] < radius) {
+    p[axis] = 2 * radius - p[axis];
+    p[velocity] = Math.abs(p[velocity]);
+    hit(lowSide,p[other],p[velocity]);
+  } else if (p[axis] > limit - radius) {
+    p[axis] = 2 * (limit - radius) - p[axis];
+    p[velocity] = -Math.abs(p[velocity]);
+    hit(highSide,p[other],p[velocity]);
+  }
+}
+function collide() {
+  const diameter = 2 * radius;
+  for (let i = 0; i < particles.length; i++) {
+    const a = particles[i];
+    for (let j = i+1; j < particles.length; j++) {
+      const b = particles[j];
+      const dx = b.x-a.x, dy = b.y-a.y;
+      const distanceSquared = dx*dx + dy*dy;
+      if (distanceSquared >= diameter*diameter || distanceSquared === 0) continue;
+      const distance = Math.sqrt(distanceSquared);
+      const nx = dx/distance, ny = dy/distance;
+      const normalRelativeSpeed = (a.vx-b.vx)*nx + (a.vy-b.vy)*ny;
+      if (normalRelativeSpeed > 0) {
+        a.vx -= normalRelativeSpeed*nx;
+        a.vy -= normalRelativeSpeed*ny;
+        b.vx += normalRelativeSpeed*nx;
+        b.vy += normalRelativeSpeed*ny;
+      }
+      const correction = (diameter-distance)/2;
+      a.x = clamp(a.x-correction*nx,radius,width-radius);
+      a.y = clamp(a.y-correction*ny,radius,height-radius);
+      b.x = clamp(b.x+correction*nx,radius,width-radius);
+      b.y = clamp(b.y+correction*ny,radius,height-radius);
+    }
+  }
+}
+function advance() {
+  simTime += dt;
+  for (const p of particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    reflect(p,"x",width,"left","right","y");
+    reflect(p,"y",height,"top","bottom","x");
+  }
+  if (byId("pair").checked) collide();
+  while (impacts.length && impacts[0].time < simTime-sampleSpan) impacts.shift();
+  while (flashes.length && flashes[0].time < simTime-7) flashes.shift();
+  if (simTime-lastReading >= 7) {
+    const measured = updateReadouts();
+    readings.push({time:simTime,ideal:theoreticalPressure(),measured});
+    while (readings.length > 1 && readings[1].time < simTime-480) readings.shift();
+    lastReading = simTime;
+  }
+}
+function updateReadouts() {
+  const elapsed = Math.min(sampleSpan,simTime-newerThan);
+  const enough = elapsed >= 35 || !particles.length;
+  const area = 2 * (width+height) * depth * 1e-18;
+  const impulse = impacts.reduce((sum,event) => sum + event.impulse,0);
+  const pressure = enough ? (elapsed > 0 ? impulse/(area*elapsed*1e-12)/1000 : 0) : null;
+  byId("measured").textContent = pressure === null ? "—" : decimal.format(pressure);
+  byId("rate").textContent = enough ? number.format(elapsed > 0 ? Math.round(1000*impacts.length/elapsed) : 0) : "—";
+  return pressure;
+}
+function drawChamber() {
+  const scale = 16, x0 = 380-width*scale/2, y0 = 69;
+  const w = width*scale, h = height*scale;
+  ctx.clearRect(0,0,760,420);
+  ctx.fillStyle = "#0b2023";
+  ctx.fillRect(x0,y0,w,h);
+  ctx.beginPath();
+  for (let x = x0+16; x < x0+w; x+=16) {ctx.moveTo(x,y0);ctx.lineTo(x,y0+h);}
+  for (let y = y0+16; y < y0+h; y+=16) {ctx.moveTo(x0,y);ctx.lineTo(x0+w,y);}
+  ctx.strokeStyle = "#153033";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.strokeStyle = "#709794";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x0,y0,w,h);
+  ctx.strokeStyle = "#37595b";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x0-6,y0-6,w+12,h+12);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0,y0,w,h);
+  ctx.clip();
+  ctx.fillStyle = "#79e7d1";
+  ctx.beginPath();
+  for (const p of particles) {
+    const x = x0+p.x*scale, y = y0+p.y*scale;
+    ctx.moveTo(x+2.7,y);
+    ctx.arc(x,y,2.7,0,2*Math.PI);
+  }
+  ctx.fill();
+  ctx.restore();
+  for (const event of flashes) {
+    const fade = 1-(simTime-event.time)/7;
+    const horizontal = event.side === "top" || event.side === "bottom";
+    const x = horizontal ? x0+event.position*scale : x0+(event.side==="right" ? w : 0);
+    const y = horizontal ? y0+(event.side==="bottom" ? h : 0) : y0+event.position*scale;
+    ctx.fillStyle = "rgba(255,206,130,"+fade+")";
+    ctx.fillRect(x-(horizontal ? 5:2),y-(horizontal ? 2:5),horizontal ? 10:4,horizontal ? 4:10);
+  }
+  ctx.strokeStyle = "#72918e";
+  ctx.beginPath();
+  ctx.moveTo(x0,350);ctx.lineTo(x0,360);ctx.lineTo(x0+w,360);ctx.lineTo(x0+w,350);
+  ctx.stroke();
+  ctx.fillStyle = "#b7cdca";
+  ctx.textAlign = "center";
+  ctx.font = "17px system-ui";
+  ctx.fillText(number.format(width)+" nm",380,386);
+}
+function drawHistory() {
+  const w = historyCanvas.clientWidth, h = historyCanvas.clientHeight;
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (historyCanvas.width !== Math.round(w*dpr) || historyCanvas.height !== Math.round(h*dpr)) {
+    historyCanvas.width = Math.round(w*dpr);
+    historyCanvas.height = Math.round(h*dpr);
+  }
+  chart.setTransform(dpr,0,0,dpr,0,0);
+  chart.clearRect(0,0,w,h);
+  const windowEnd = Math.max(simTime,120);
+  const windowStart = Math.max(0,windowEnd-480);
+  const visible = readings.filter(r => r.time >= windowStart);
+  let peak = 20;
+  for (const point of visible) peak = Math.max(peak,point.ideal,point.measured ?? 0);
+  const top = Math.ceil(peak/20)*20;
+  const x = t => 48+(w-56)*(t-windowStart)/(windowEnd-windowStart);
+  const y = p => h-9-(h-20)*p/top;
+  chart.font = "12px system-ui";chart.fillStyle = "#a9c0bd";
+  chart.strokeStyle = "#284347";chart.lineWidth = 1;
+  for (const level of [0,top/2,top]) {
+    chart.fillText(String(level),3,y(level)+4);
+    chart.beginPath();chart.moveTo(48,y(level));chart.lineTo(w-8,y(level));chart.stroke();
+  }
+  for (const [field,color] of [["ideal","#d5fa80"],["measured","#72dcca"]]) {
+    chart.strokeStyle = color;chart.lineWidth = 2;chart.beginPath();
+    let connected = false;
+    for (const point of visible) {
+      if (point[field] === null) {connected = false;continue;}
+      if (connected) chart.lineTo(x(point.time),y(point[field]));
+      else chart.moveTo(x(point.time),y(point[field]));
+      connected = true;
+    }
+    chart.stroke();
+  }
+}
+function render() {drawChamber();drawHistory();}
+function setRunning(next) {
+  running = next;
+  accumulator = 0;
+  byId("play").textContent = running ? "暫停" : "播放";
+  byId("step").disabled = running;
+}
+function cancelExperiment() {
+  experiment = null;
+  byId("experiment-status").textContent = "先量測基準，再自動改變選取的參數。";
+}
+function checkExperiment() {
+  if (!experiment || simTime < experiment.at) return;
+  apply(experiment.next);
+  experiment = null;
+  byId("experiment-status").textContent = "已改變參數，圖中可比較前後的壓力。";
+}
+function reset() {
+  particles.length = 0;
+  simTime = 0;
+  cancelExperiment();
+  byId("pair").checked = true;
+  byId("flash").checked = true;
+  byId("speed").value = "1";
+  setRunning(true);
+  apply(defaults,true);
+}
+function frame(now) {
+  const elapsed = Math.min(0.06,(now-(previousFrame ?? now))/1000);
+  previousFrame = now;
+  if (running) {
+    accumulator += elapsed * 36 * Number(byId("speed").value);
+    while (accumulator >= dt) {advance();accumulator -= dt;}
+    checkExperiment();
+    render();
+  }
+  requestAnimationFrame(frame);
+}
+for (const [key,input] of Object.entries(controls)) {
+  input.addEventListener("input", () => {
+    cancelExperiment();
+    apply({...settings,[key]:Number(input.value)});
+  });
+}
+document.querySelectorAll("[data-preset]").forEach(button => {
+  button.addEventListener("click", () => {
+    const key = button.dataset.preset;
+    const target = {temperature:600, volume:1920, count:180};
+    apply(defaults);
+    experiment = {at:simTime+120,next:{...defaults,[key]:target[key]}};
+    byId("experiment-status").textContent = "正在量測基準狀態。";
+    setRunning(true);
+  });
+});
+byId("play").addEventListener("click", () => setRunning(!running));
+byId("step").addEventListener("click", () => {
+  for (let i=0;i<30;i++) advance();
+  checkExperiment();
+  updateReadouts();
+  render();
+});
+byId("reset").addEventListener("click",reset);
+byId("flash").addEventListener("change", () => {flashes.length = 0;render();});
+byId("pair").addEventListener("change", () => {cancelExperiment();apply(settings);});
+window.addEventListener("resize",render);
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
