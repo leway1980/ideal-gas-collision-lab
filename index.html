@@ -233,6 +233,17 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
           <button type="button" id="thermal-play">暫停</button>
           <button type="button" id="thermal-reset">重設</button>
           <p id="divider-state" role="status">隔板關閉</p>
+          <label class="speed" for="thermal-speed">動畫速度
+            <select id="thermal-speed">
+              <option value="1" selected>原速 1×</option>
+              <option value="0.5">1/2</option>
+              <option value="0.2">1/5</option>
+              <option value="0.1">1/10</option>
+              <option value="0.04">1/25</option>
+              <option value="0.02">1/50</option>
+              <option value="0.01">1/100</option>
+            </select>
+          </label>
         </div>
         <canvas id="thermal-canvas" width="960" height="420" role="img" aria-label="熱平衡分子動畫"></canvas>
         <div class="history">
@@ -784,6 +795,7 @@ const thermalCanvas = byId("thermal-canvas");
 const thermalCtx = thermalCanvas.getContext("2d");
 const thermalChart = byId("thermal-history");
 const thermalChartCtx = thermalChart.getContext("2d");
+const thermalSpeed = byId("thermal-speed");
 const thermalWidth = 36, middle = thermalWidth/2, thermalRadius = 0.09;
 const thermalParticles = [], thermalReadings = [];
 const thermalPalette = Array.from({length:21},(_,i) => {
@@ -1285,7 +1297,7 @@ function frame(now) {
   previousFrame = now;
   if (activeLab === "joule") tickJoule(elapsed);
   else if (activeLab === "thermal" && thermalRunning) {
-    thermalAccumulator += elapsed * 200;
+    thermalAccumulator += elapsed * 200 * Number(thermalSpeed.value);
     while (thermalAccumulator >= dt) {advanceThermal();thermalAccumulator -= dt;}
     if (thermalAge-lastThermalSample >= 12) {
       measureThermal();
