@@ -16,13 +16,16 @@ header p{color:var(--muted);margin-top:12px;font-size:1.05rem}
 .formula{color:var(--lime);font-family:Georgia,serif;font-size:clamp(1.2rem,2.5vw,2rem);white-space:nowrap;letter-spacing:.06em}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,330px);gap:18px;align-items:start}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
 .metric{padding:15px clamp(10px,2vw,23px);min-width:0}
 .metric+.metric{border-left:1px solid var(--line)}
 .metric span{display:block;color:var(--muted);font-size:.875rem}
-.metric strong{font-size:clamp(1.3rem,3vw,2.65rem);font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
+.metric strong{font-size:clamp(1.65rem,3vw,2.65rem);font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
+#temperature-main{color:var(--lime)}#energy-main{color:var(--amber)}
 #measured{color:var(--cyan)}#ideal{color:var(--lime)}
 .metric small{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.pressure-readouts{display:flex;flex-wrap:wrap;gap:4px 20px;padding:9px 17px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.pressure-readouts span{white-space:nowrap}
 .stage{display:grid;grid-template-columns:minmax(225px,36%) minmax(0,1fr);background:#0a1a1d}
 .energy-panel{display:flex;flex-direction:column;min-width:0;padding:13px 13px 8px;border-right:1px solid var(--line);background:#0e2022}
 .energy-panel h2{font-size:1rem}
@@ -57,6 +60,10 @@ input[type=range]{width:100%;margin:4px 0;accent-color:var(--lime);cursor:pointe
 input[type=checkbox]{accent-color:var(--lime);width:16px;height:16px}
 .history{padding:14px 17px;border-top:1px solid var(--line)}
 .history-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px}
+.relationship-note{color:var(--muted);font-size:.8rem}
+#mean-chart{display:block;width:100%;height:150px;margin-top:4px}
+#pressure-history summary{font-size:.875rem;color:var(--muted)}
+#pressure-history .legend{margin-top:8px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--muted);font-size:.8rem}
 .legend span::before{content:"";display:inline-block;width:13px;height:3px;background:var(--cyan);vertical-align:middle;margin-right:5px}
 .legend span+span::before{background:var(--lime)}
@@ -64,21 +71,20 @@ input[type=checkbox]{accent-color:var(--lime);width:16px;height:16px}
 footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 0}summary{cursor:pointer}a{color:var(--cyan)}
 @media(max-width:830px){.layout{grid-template-columns:1fr} aside{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.presets,.switches{grid-column:1/-1}}
 @media(max-width:600px){.stage{grid-template-columns:1fr}.energy-panel{border-right:0;border-bottom:1px solid var(--line)}#energy-chart{height:176px;flex:none}.chamber-head{padding-inline:12px}}
-@media(max-width:540px){header{display:block}.formula{display:block;margin-top:10px}aside{grid-template-columns:1fr}.metric small{display:block}.speed{margin-left:0}.metric span{font-size:.78rem}}
+@media(max-width:540px){header{display:block}.formula{display:block;margin-top:10px}aside{grid-template-columns:1fr}.speed{margin-left:0}.metric span{font-size:.8rem}}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div><h1>理想氣體碰撞實驗室</h1><p>改變粒子數、溫度或體積，觀察分子撞牆如何產生壓力。</p></div>
-    <div class="formula" aria-label="壓力乘體積等於粒子數乘波茲曼常數乘溫度"><i>PV</i> = <i>Nk</i><sub>B</sub><i>T</i></div>
+    <div><h1>理想氣體碰撞實驗室</h1><p>調整溫度，觀察分子動能的分布和平均值如何變化。</p></div>
+    <div class="formula" aria-label="平均分子動能與絕對溫度成正比">⟨<i>E</i><sub>k</sub>⟩ ∝ <i>T</i></div>
   </header>
   <div class="layout">
     <section class="card" aria-label="氣體容器和量測結果">
       <div class="metrics">
-        <div class="metric"><span>撞牆量測壓力</span><strong id="measured">—</strong> <small>kPa</small></div>
-        <div class="metric"><span>理想氣體預測</span><strong id="ideal">—</strong> <small>kPa</small></div>
-        <div class="metric"><span>撞牆頻率</span><strong id="rate">—</strong> <small>次／ns</small></div>
+        <div class="metric"><span>溫度</span><strong id="temperature-main">—</strong> <small>K</small></div>
+        <div class="metric"><span>平均分子動能</span><strong id="energy-main">—</strong> <small>meV</small></div>
       </div>
       <div class="stage">
         <section class="energy-panel" aria-labelledby="energy-title">
@@ -103,9 +109,19 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
         </label>
       </div>
       <div class="history">
-        <div class="history-head"><h2>壓力變化 <small>（kPa）</small></h2><div class="legend"><span>撞牆量測</span><span>理想氣體預測</span></div></div>
-        <canvas id="history" role="img" aria-label="畫面時間由左至右的量測與預測壓力折線圖"></canvas>
+        <div class="history-head"><h2>溫度與平均分子動能</h2><p class="relationship-note">藍線為模型預測，黃點為目前的平均動能</p></div>
+        <canvas id="mean-chart" role="img" aria-label="溫度與平均分子動能關係圖"></canvas>
       </div>
+      <div class="pressure-readouts" aria-label="壓力與撞牆讀數">
+        <span>撞牆量測壓力 <strong id="measured">—</strong> kPa</span>
+        <span>理想氣體預測壓力 <strong id="ideal">—</strong> kPa</span>
+        <span>撞牆頻率 <strong id="rate">—</strong> 次／ns</span>
+      </div>
+      <details class="history" id="pressure-history">
+        <summary>壓力變化圖（kPa）</summary>
+        <div class="legend"><span>撞牆量測</span><span>理想氣體預測</span></div>
+        <canvas id="history" role="img" aria-label="畫面時間由左至右的量測與預測壓力折線圖"></canvas>
+      </details>
     </section>
     <aside class="card" aria-label="實驗控制">
       <h2>實驗參數</h2>
@@ -142,7 +158,8 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
       <summary>模型與量測方式</summary>
       <p>分子在平面內運動，容器深度固定為 10 nm。調整容器大小時維持設定溫度，適合比較平衡態的氣體定律。粒子間碰撞使用小半徑硬圓盤，以近似稀薄氣體。</p>
       <p>撞牆壓力採最近 120 ps 內的碰撞資料，每次撞牆的衝量以當時的側壁總面積換算。拖曳右壁時預測值立即更新，撞牆量測值隨取樣逐步變化。累積至少 35 ps 才顯示量測讀數。</p>
-      <p>左圖將每個分子在平面內的平移動能按每 20 meV 分組，最右欄計入所有 240 meV 以上（含 240 meV）的分子。彈性碰撞可以改變個別分子的動能分布。圖中粒子有放大顯示，動畫速度只改變播放快慢。</p>
+      <p>左圖按每 20 meV 統計分子的平移動能，最右欄計入 240 meV 以上（含 240 meV）的分子。黃線標出所有分子的平均值。分子間的彈性碰撞會交換個別分子的動能，在溫度固定時，平均值保持穩定。</p>
+      <p>本模擬只有兩個平移方向，因此平均動能為 k<sub>B</sub>T。三維理想氣體有三個平移方向，平均平移動能為 3k<sub>B</sub>T／2。兩種模型的平均平移動能都與絕對溫度成正比。</p>
       <p>教學參考 <a href="https://phet.colorado.edu/sims/html/gases-intro/latest/gases-intro_all.html?locale=zh_TW">PhET 氣體簡介</a></p>
     </details>
   </footer>
@@ -157,6 +174,8 @@ const ctx = chamber.getContext("2d");
 const wall = byId("wall-handle");
 const energyCanvas = byId("energy-chart");
 const energyCtx = energyCanvas.getContext("2d");
+const meanCanvas = byId("mean-chart");
+const meanCtx = meanCanvas.getContext("2d");
 const historyCanvas = byId("history");
 const chart = historyCanvas.getContext("2d");
 const height = 16, depth = 10, radius = 0.09;
@@ -175,7 +194,7 @@ let settings = {...defaults};
 let width = settings.volume / (height * depth);
 let simTime = 0, newerThan = 0, lastReading = 0;
 let accumulator = 0, previousFrame, running = true, experiment = null;
-let wallDrag = null, lastEnergyChart = "";
+let wallDrag = null, lastEnergyChart = "", lastMeanChart = "";
 const number = new Intl.NumberFormat("zh-TW");
 const decimal = new Intl.NumberFormat("zh-TW",{minimumFractionDigits:1,maximumFractionDigits:1});
 const clamp = (x, min, max) => Math.max(min,Math.min(x,max));
@@ -258,6 +277,7 @@ function apply(next, initial = false) {
   for (const [key,input] of Object.entries(controls)) input.value = settings[key];
   byId("count-value").textContent = number.format(settings.count) + " 個";
   byId("temperature-value").textContent = number.format(settings.temperature) + " K";
+  byId("temperature-main").textContent = number.format(settings.temperature);
   showVolume();
   updateReadouts();
   render();
@@ -381,10 +401,7 @@ function drawChamber() {
   ctx.font = "17px system-ui";
   ctx.fillText(number.format(width)+" nm",x0+w/2,386);
 }
-function drawEnergyDistribution() {
-  const w = energyCanvas.clientWidth, h = energyCanvas.clientHeight;
-  if (w < 100 || h < 100) return;
-  const dpr = window.devicePixelRatio || 1;
+function energyDistribution() {
   const counts = Array(overflowBin + 1).fill(0);
   let total = 0;
   for (const p of particles) {
@@ -392,18 +409,25 @@ function drawEnergyDistribution() {
     counts[Math.min(Math.floor(energy/energyBinSize),overflowBin)]++;
     total += energy;
   }
-  const mean = particles.length ? decimal.format(total/particles.length) + " meV" : "—";
-  const key = [w,h,dpr,mean,...counts].join(",");
+  return {counts,mean:particles.length ? total/particles.length : null};
+}
+function drawEnergyDistribution({counts,mean}) {
+  const w = energyCanvas.clientWidth, h = energyCanvas.clientHeight;
+  if (w < 100 || h < 100) return;
+  const dpr = window.devicePixelRatio || 1;
+  const meanText = mean === null ? "—" : decimal.format(mean);
+  const key = [w,h,dpr,meanText,...counts].join(",");
   if (lastEnergyChart === key) return;
   lastEnergyChart = key;
-  const summary = number.format(particles.length) + " 個分子 · 平均 " + mean;
+  const summary = number.format(particles.length) + " 個分子";
   if (byId("energy-summary").textContent !== summary) byId("energy-summary").textContent = summary;
   const labels = counts.map((count,i) => {
     const start = i * energyBinSize;
     const interval = i === overflowBin ? start + " 以上" : start + " 至未滿 " + (start+energyBinSize);
     return interval + " meV 有 " + count + " 個";
   });
-  energyCanvas.setAttribute("aria-label","分子動能直方圖。" + labels.join("；"));
+  const average = mean === null ? "" : "，平均動能 " + meanText + " meV";
+  energyCanvas.setAttribute("aria-label","分子動能直方圖。" + summary + average + "。" + labels.join("；"));
   if (energyCanvas.width !== Math.round(w*dpr) || energyCanvas.height !== Math.round(h*dpr)) {
     energyCanvas.width = Math.round(w*dpr);
     energyCanvas.height = Math.round(h*dpr);
@@ -447,6 +471,76 @@ function drawEnergyDistribution() {
   energyCtx.fillText("≥240",right,bottom+16);
   energyCtx.textAlign = "center";
   energyCtx.fillText("動能（meV）",(left+right)/2,h-3);
+  if (mean !== null) {
+    const marker = left + binWidth * mean/energyBinSize;
+    const caption = "平均 " + meanText + " meV";
+    energyCtx.font = "bold 12px system-ui";
+    const captionWidth = energyCtx.measureText(caption).width + 10;
+    const captionX = clamp(marker+5,left,right-captionWidth);
+    energyCtx.strokeStyle = "#ffce82";
+    energyCtx.lineWidth = 2;
+    energyCtx.beginPath();
+    energyCtx.moveTo(marker,top-2);
+    energyCtx.lineTo(marker,bottom);
+    energyCtx.stroke();
+    energyCtx.fillStyle = "#302820";
+    energyCtx.fillRect(captionX,top-6,captionWidth,19);
+    energyCtx.fillStyle = "#ffce82";
+    energyCtx.textAlign = "left";
+    energyCtx.fillText(caption,captionX+5,top+8);
+  }
+}
+function drawMeanRelationship(mean) {
+  const meanText = mean === null ? "—" : decimal.format(mean);
+  const readout = byId("energy-main");
+  if (readout.textContent !== meanText) readout.textContent = meanText;
+  const w = meanCanvas.clientWidth, h = meanCanvas.clientHeight;
+  if (w < 100 || h < 100) return;
+  const dpr = window.devicePixelRatio || 1;
+  const key = [w,h,dpr,settings.temperature,meanText].join(",");
+  if (key === lastMeanChart) return;
+  lastMeanChart = key;
+  meanCanvas.setAttribute("aria-label", "溫度與平均分子動能關係圖。目前 " +
+    settings.temperature + " K，" + (mean === null ? "容器中沒有分子" : "平均動能 " + meanText + " meV"));
+  meanCanvas.width = Math.round(w*dpr);
+  meanCanvas.height = Math.round(h*dpr);
+  meanCtx.setTransform(dpr,0,0,dpr,0,0);
+  const left = 34, right = w-15, top = 25, bottom = h-40;
+  const x = temperature => left + (right-left)*(temperature-100)/800;
+  const y = energy => bottom - (bottom-top)*energy/80;
+  meanCtx.font = "12px system-ui";
+  meanCtx.fillStyle = "#b7cdca";
+  meanCtx.fillText("平均動能（meV）",left,14);
+  meanCtx.textAlign = "right";
+  meanCtx.strokeStyle = "#345154";
+  for (const energy of [0,20,40,60,80]) {
+    meanCtx.fillText(energy,left-5,y(energy)+4);
+    meanCtx.beginPath();
+    meanCtx.moveTo(left,y(energy));
+    meanCtx.lineTo(right,y(energy));
+    meanCtx.stroke();
+  }
+  meanCtx.strokeStyle = "#72918e";
+  meanCtx.beginPath();
+  meanCtx.moveTo(left,top);
+  meanCtx.lineTo(left,bottom);
+  meanCtx.lineTo(right,bottom);
+  meanCtx.stroke();
+  meanCtx.textAlign = "center";
+  for (const temperature of [100,300,500,700,900]) meanCtx.fillText(temperature,x(temperature),bottom+16);
+  meanCtx.fillText("溫度（K）",(left+right)/2,h-4);
+  meanCtx.strokeStyle = "#72dcca";
+  meanCtx.lineWidth = 2;
+  meanCtx.beginPath();
+  meanCtx.moveTo(x(100),y(boltzmann*100/joulesPerMeV));
+  meanCtx.lineTo(x(900),y(boltzmann*900/joulesPerMeV));
+  meanCtx.stroke();
+  if (mean !== null) {
+    meanCtx.fillStyle = "#ffce82";
+    meanCtx.beginPath();
+    meanCtx.arc(x(settings.temperature),y(mean),5,0,2*Math.PI);
+    meanCtx.fill();
+  }
 }
 function drawHistory() {
   const w = historyCanvas.clientWidth, h = historyCanvas.clientHeight;
@@ -484,7 +578,13 @@ function drawHistory() {
     chart.stroke();
   }
 }
-function render() {drawChamber();drawEnergyDistribution();drawHistory();}
+function render() {
+  drawChamber();
+  const distribution = energyDistribution();
+  drawEnergyDistribution(distribution);
+  drawMeanRelationship(distribution.mean);
+  if (byId("pressure-history").open) drawHistory();
+}
 function setRunning(next) {
   running = next;
   accumulator = 0;
@@ -581,6 +681,7 @@ byId("step").addEventListener("click", () => {
 byId("reset").addEventListener("click",reset);
 byId("flash").addEventListener("change", () => {flashes.length = 0;render();});
 byId("pair").addEventListener("change", () => {cancelExperiment();apply(settings);});
+byId("pressure-history").addEventListener("toggle",render);
 window.addEventListener("resize",render);
 reset();
 requestAnimationFrame(frame);
