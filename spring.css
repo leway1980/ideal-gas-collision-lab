@@ -1,0 +1,43 @@
+/* Diagram palette from Leway Physics 1.0.0. */
+.spring-lab{--spring-u:#FFD166;--spring-w:#4DD0C8;--spring-f:#FF6B6B;--spring-v:#74D8FF;--spring-ink:#F2F5F7;--spring-axis:#8294A4}
+main:has(>.spring-lab:not([hidden])){padding-block:clamp(14px,2.4vh,28px)}
+.spring-heading{align-items:center;margin-bottom:12px}
+.spring-heading h1{font-size:clamp(1.75rem,4vw,3.25rem);letter-spacing:-.035em}
+.spring-heading p{margin-top:4px}
+.spring-mode,.spring-controls,#spring-stops{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.spring-lab button[aria-pressed=true],#spring-play{background:var(--lime);color:#162407;border-color:var(--lime);font-weight:750}
+.spring-board{border:1px solid var(--line);border-radius:16px;background:#101823;color:var(--spring-ink);overflow:hidden;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+.spring-model{padding:9px 18px 0;border-bottom:1px solid var(--line)}
+.spring-model-label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:clamp(.9rem,1.5vw,1.15rem)}
+.spring-model-label span{color:var(--muted)}
+.spring-model svg{display:block;width:100%;height:clamp(85px,16vh,146px)}
+.spring-graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.spring-pane{min-width:0;padding:10px clamp(8px,1.2vw,18px) 3px}
+.spring-pane+.spring-pane{border-left:1px solid var(--line)}
+.spring-pane h2{display:flex;align-items:baseline;gap:.3em;flex-wrap:wrap;font-size:clamp(.89rem,1.68vw,1.4rem);line-height:1.35}
+.spring-pane h2 output{color:inherit;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.spring-pane h2 small{font-weight:400;font-size:.72em}
+.spring-pane svg{display:block;width:100%;height:auto;max-height:clamp(155px,29vh,330px)}
+.spring-area{color:var(--spring-u)}.spring-work{color:var(--spring-w)}
+.spring-proof{display:grid;align-content:center;gap:clamp(4px,1vh,13px);padding:clamp(12px,2vw,27px)}
+.spring-lab[data-proof=start] .spring-proof-area,.spring-lab:not([data-proof=result]) .spring-proof-result{visibility:hidden}
+.spring-math{font-size:clamp(1.17rem,2.2vw,2rem);font-weight:680}
+.spring-summary{grid-column:1/-1;display:flex;align-items:baseline;gap:5px 24px;flex-wrap:wrap;padding:7px 18px 11px;border-top:1px solid var(--line)}
+.spring-summary strong{font-size:clamp(1.2rem,2.2vw,1.75rem)}
+.spring-summary span{color:var(--spring-ink);font-size:clamp(.9rem,1.5vw,1.12rem)}
+.spring-controls input{flex:1 1 115px;min-width:84px;margin:0}
+.spring-controls output{min-width:4.4rem;font-variant-numeric:tabular-nums}
+.spring-controls select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 5px;font:inherit}
+.spring-note{font-size:.94rem;color:var(--muted);margin-top:10px}
+.spring-note p{margin-top:5px}
+.spring-lab:fullscreen{overflow:auto;padding:clamp(10px,2vw,32px);background:var(--bg)}
+@media(max-width:650px){
+  .spring-model{padding-inline:8px}
+  .spring-model svg{height:auto;aspect-ratio:5.35}
+  #spring-derivation{grid-template-columns:1fr}
+  #spring-derivation .spring-pane+.spring-pane{border-left:0;border-top:1px solid var(--line)}
+  #spring-motion .spring-pane{padding-inline:4px}
+  #spring-motion h2{height:3.5em;align-content:start;row-gap:.15em}
+  #spring-motion h2 output{flex-basis:100%;margin-left:0}
+  .spring-summary{padding-inline:8px}
+}

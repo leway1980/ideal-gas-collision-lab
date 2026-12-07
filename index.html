@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="調整粒子數、溫度和體積，觀察分子撞牆如何產生壓力。">
-<title>理想氣體碰撞實驗室</title>
+<meta name="description" content="第五章能量互動展示，包含彈力作功、理想氣體碰撞、熱平衡和焦耳的功當量。">
+<title>第五章 能量｜物理展示實驗室</title>
+<link rel="stylesheet" href="spring.css">
 <style>
 :root{color-scheme:dark;--bg:#091719;--surface:#102326;--line:#284347;--ink:#edf5ef;--muted:#a9c0bd;--lime:#d5fa80;--cyan:#72dcca;--amber:#ffce82}
 *{box-sizing:border-box}
@@ -124,10 +125,11 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
 </head>
 <body>
 <main>
-  <nav class="lab-tabs" role="tablist" aria-label="實驗分頁">
+  <nav class="lab-tabs" role="tablist" aria-label="第五章 能量實驗">
     <button type="button" id="ideal-tab" role="tab" aria-controls="ideal-lab" aria-selected="true">理想氣體碰撞</button>
     <button type="button" id="thermal-tab" role="tab" aria-controls="thermal-lab" aria-selected="false" tabindex="-1">熱平衡</button>
     <button type="button" id="joule-tab" role="tab" aria-controls="joule-lab" aria-selected="false" tabindex="-1">焦耳的功當量</button>
+    <button type="button" id="spring-tab" role="tab" aria-controls="spring-lab" aria-selected="false" tabindex="-1">彈力作功與位能</button>
   </nav>
   <section id="ideal-lab" role="tabpanel" aria-labelledby="ideal-tab">
   <header>
@@ -344,7 +346,70 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
     </details>
     </div>
   </section>
+  <section id="spring-lab" class="spring-lab" role="tabpanel" aria-labelledby="spring-tab" hidden>
+    <header class="spring-heading">
+      <div><h1>彈力作功與彈力位能</h1><p>理想彈簧・無摩擦水平面</p></div>
+      <button id="spring-full" type="button" hidden>全螢幕</button>
+    </header>
+    <div class="spring-mode" role="group" aria-label="展示階段">
+      <button type="button" id="spring-derive" aria-pressed="true">為什麼是 ½kx²？</button>
+      <button type="button" id="spring-release" aria-pressed="false">放手後的振盪</button>
+    </div>
+    <div class="spring-board">
+      <div class="spring-model">
+        <div class="spring-model-label"><strong id="spring-position"></strong><span id="spring-arrows"></span></div>
+        <svg id="spring-model" role="img" aria-label="右端固定的彈簧、木塊、力與運動方向" viewBox="0 0 900 142"></svg>
+      </div>
+      <div id="spring-derivation" class="spring-graphs">
+        <div class="spring-pane">
+          <h2>慢慢壓縮時，外力的大小</h2>
+          <svg id="spring-force" role="img" aria-label="外力大小與壓縮量的關係及三角形面積" viewBox="0 0 520 270"></svg>
+        </div>
+        <div class="spring-pane spring-proof">
+          <p>慢慢壓縮時，外力從零增加到 <i>kq</i>。圖中三角形是同底同高長方形的一半。</p>
+          <p class="spring-math spring-proof-area">外力作功 ＝ 三角形面積</p>
+          <p class="spring-math spring-proof-area"><span class="spring-area">½</span> × 底 <i>q</i> × 高 <i>kq</i> ＝ <span class="spring-area">½<i>kq</i>²</span></p>
+          <p class="spring-proof-result">從自然長出發，緩慢變形時增加的位能等於外力作功。形變量大小 <i>q</i>＝|<i>x</i>|。</p>
+          <p class="spring-math spring-area spring-proof-result"><i>U</i><sub>s</sub> ＝ ½<i>kx</i>²</p>
+        </div>
+      </div>
+      <div id="spring-motion" class="spring-graphs" hidden>
+        <div class="spring-pane">
+          <h2 class="spring-area"><span>彈力位能 <i>U</i><sub>s</sub></span> <output id="spring-u"></output></h2>
+          <svg id="spring-energy" role="img" aria-label="彈力位能隨時間變化" viewBox="0 0 520 236"></svg>
+        </div>
+        <div class="spring-pane">
+          <h2 class="spring-work"><span>彈力作功 <i>W</i><sub>s</sub></span> <small>自放手累積</small> <output id="spring-w"></output></h2>
+          <svg id="spring-work" role="img" aria-label="從放手起累積的彈力作功隨時間變化" viewBox="0 0 520 236"></svg>
+        </div>
+        <div class="spring-summary">
+          <strong><i>W</i><sub>s</sub> ＝ −Δ<i>U</i><sub>s</sub></strong><span id="spring-segment"></span>
+        </div>
+      </div>
+    </div>
+    <div class="spring-controls">
+      <button id="spring-play" type="button">慢慢壓縮</button>
+      <button id="spring-reset" type="button">回到起點</button>
+      <label id="spring-time-label" for="spring-time">壓縮進度</label>
+      <input id="spring-time" type="range" min="0" max="1000" value="0">
+      <output id="spring-time-readout" for="spring-time"></output>
+      <label for="spring-speed">速度</label>
+      <select id="spring-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    </div>
+    <div id="spring-stops" role="group" aria-label="振盪定格點" hidden>
+      <button type="button" data-phase="0">最大壓縮</button>
+      <button type="button" data-phase=".25">自然長 · 去程</button>
+      <button type="button" data-phase=".5">最大伸長</button>
+      <button type="button" data-phase=".75">自然長 · 回程</button>
+      <button type="button" data-phase="1">回到最大壓縮</button>
+    </div>
+    <details class="spring-note"><summary>課堂提問與模型設定</summary>
+      <p>木塊在哪裡最快？先在兩個轉折點與自然長定格，比較力和速度的箭頭，再看兩張圖。</p>
+      <p>以自然長為位能零點，向左為 <i>x</i> 正向。取 <i>k</i>＝200 N/m、振幅 <i>A</i>＝0.10 m，初始位能為 1.00 J。放手後只有彈力作功，所以從靜止放手起的累積功也等於當下動能。時間軸以週期 <i>T</i> 表示，螢幕播放刻意放慢。</p>
+    </details>
+  </section>
 </main>
+<script src="spring.js"></script>
 <script>
 "use strict";
 const byId = id => document.getElementById(id);
@@ -1011,7 +1076,7 @@ function drawThermalHistory() {
     }
   }
 }
-const labs = ["ideal","thermal","joule"];
+const labs = ["ideal","thermal","joule","spring"];
 function labAtLocation() {
   const lab = location.hash.slice(1);
   return labs.includes(lab) ? lab : "ideal";
@@ -1029,7 +1094,8 @@ function setLab(lab) {
     drawThermal();
     drawThermalHistory();
   } else if (activeLab === "joule") drawJouleView();
-  else render();
+  else if (activeLab === "ideal") render();
+  byId("spring-lab").dispatchEvent(new Event("labvisibility"));
 }
 function navigateLab(lab) {
   setLab(lab);
