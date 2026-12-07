@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="第五章能量互動展示，包含彈力作功、理想氣體碰撞、熱平衡和焦耳的功當量。">
 <title>第五章 能量｜物理展示實驗室</title>
-<link rel="stylesheet" href="spring.css">
+<link rel="stylesheet" href="spring.css?v=stretch">
 <style>
 :root{color-scheme:dark;--bg:#091719;--surface:#102326;--line:#284347;--ink:#edf5ef;--muted:#a9c0bd;--lime:#d5fa80;--cyan:#72dcca;--amber:#ffce82}
 *{box-sizing:border-box}
@@ -354,22 +354,26 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
     <div class="spring-mode" role="group" aria-label="展示階段">
       <button type="button" id="spring-derive" aria-pressed="true">為什麼是 ½kx²？</button>
       <button type="button" id="spring-release" aria-pressed="false">放手後的振盪</button>
+      <div id="spring-deformation" role="group" aria-label="形變方向">
+        <button type="button" id="spring-compress" aria-pressed="true">壓縮</button>
+        <button type="button" id="spring-stretch" aria-pressed="false">伸長</button>
+      </div>
     </div>
     <div class="spring-board">
       <div class="spring-model">
-        <div class="spring-model-label"><strong id="spring-position"></strong><span id="spring-arrows"></span></div>
-        <svg id="spring-model" role="img" aria-label="右端固定的彈簧、木塊、力與運動方向" viewBox="0 0 900 142"></svg>
+        <div class="spring-model-label"><strong id="spring-position"></strong></div>
+        <svg id="spring-model" role="img" aria-label="右端固定的彈簧、木塊與標有物理量的向量箭頭" viewBox="0 0 900 142"></svg>
       </div>
       <div id="spring-derivation" class="spring-graphs">
         <div class="spring-pane">
-          <h2>慢慢壓縮時，外力的大小</h2>
-          <svg id="spring-force" role="img" aria-label="外力大小與壓縮量的關係及三角形面積" viewBox="0 0 520 270"></svg>
+          <h2 id="spring-force-title">慢慢壓縮時，外力的大小</h2>
+          <svg id="spring-force" role="img" aria-label="外力大小與形變量的關係及三角形面積" viewBox="0 0 520 270"></svg>
         </div>
         <div class="spring-pane spring-proof">
-          <p>慢慢壓縮時，外力從零增加到 <i>kq</i>。圖中三角形是同底同高長方形的一半。</p>
+          <p>緩慢變形時，外力與位移同向。外力大小由零增加到 <i>kq</i>，圖中的三角形是同底同高長方形的一半。</p>
           <p class="spring-math spring-proof-area">外力作功 ＝ 三角形面積</p>
           <p class="spring-math spring-proof-area"><span class="spring-area">½</span> × 底 <i>q</i> × 高 <i>kq</i> ＝ <span class="spring-area">½<i>kq</i>²</span></p>
-          <p class="spring-proof-result">從自然長出發，緩慢變形時增加的位能等於外力作功。形變量大小 <i>q</i>＝|<i>x</i>|。</p>
+          <p class="spring-proof-result">從自然長出發，緩慢變形時增加的位能等於外力作功。同樣的 <i>q</i>＝|<i>x</i>|，壓縮和伸長的位能相同。</p>
           <p class="spring-math spring-area spring-proof-result"><i>U</i><sub>s</sub> ＝ ½<i>kx</i>²</p>
         </div>
       </div>
@@ -409,7 +413,7 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
     </details>
   </section>
 </main>
-<script src="spring.js"></script>
+<script src="spring.js?v=stretch"></script>
 <script>
 "use strict";
 const byId = id => document.getElementById(id);

@@ -6,6 +6,12 @@
   const play = get("play");
   const speed = get("speed");
   const stops = get("stops");
+  const deformationChoices = get("deformation");
+  const deformationModes = {
+    compress:{sign:-1, name:"壓縮"},
+    stretch:{sign:1, name:"伸長"}
+  };
+  let deformation = deformationModes.compress;
   const model = get("model");
   const force = get("force");
   const k = 200, amplitude = 0.10;
@@ -39,6 +45,14 @@
     return line(x,y,base,y,color,4) +
       `<path d="M ${end} ${y} L ${base} ${y-6} L ${base} ${y+6} Z" fill="${color}"/>`;
   }
+  function vector(x,y,length,color,name) {
+    const zero = Math.abs(length) < 0.0001;
+    const leftward = length < 0 && !zero;
+    const labelX = x + (leftward || zero ? 11 : -11);
+    const anchor = leftward || zero ? "start" : "end";
+    return arrow(x,y,length,color) +
+      label(labelX,y+8,zero ? name + "＝0" : name,{anchor,size:26,color});
+  }
   const joules = amount => (Math.abs(amount) < 0.0005 ? 0 : amount).toFixed(2) + " J";
 
   function drawModel(x, vRelative) {
@@ -59,8 +73,10 @@
       line(wall,44,wall,112,colors.ink,4) + hatch +
       `<path d="${coil}" fill="none" stroke="${colors.ink}" stroke-width="3.2" stroke-linejoin="round"/>` +
       `<rect x="${left}" y="57" width="74" height="55" rx="7" fill="#263f49" stroke="${colors.v}" stroke-width="2.4"/>` +
-      label(center,92,"木塊",{size:24}) + arrow(center,39,134*x/amplitude,colors.force) +
-      (mode === "motion" ? arrow(center,16,-134*vRelative,colors.v) : arrow(center,16,-134*x/amplitude,colors.u)) +
+      label(center,92,"木塊",{size:24}) + vector(center,40,134*x/amplitude,colors.force,"彈力") +
+      (mode === "motion"
+        ? vector(center,12,-134*vRelative,colors.v,"速度")
+        : vector(center,12,-134*x/amplitude,colors.u,"外力")) +
       arrow(230,132,-57,colors.axis) + label(240,139,"x 正向",{anchor:"start",size:21,color:colors.ink});
   }
 
@@ -71,7 +87,7 @@
     force.innerHTML =
       line(origin,floor,488,floor,colors.axis) + line(origin,floor,origin,38,colors.axis) +
       label(origin,29,"外力大小 (N)",{anchor:"start"}) +
-      label(487,263,"壓縮量 q (m)",{anchor:"end"}) +
+      label(287,264,"形變量 q (m)") +
       label(origin-11,floor+19,"0") + label(origin-11,60,"20",{anchor:"end"}) +
       label(origin+width,248,"0.10") +
       line(origin,54,origin+width,54,colors.axis,1,"4 5") +
@@ -122,7 +138,6 @@
     get("position").textContent = atCenter ? "經過自然長｜速率最大" :
       atTurn ? (x < 0 ? "最大壓縮｜瞬間靜止" : "最大伸長｜瞬間靜止") :
       (x < 0 ? "壓縮側" : "伸長側") + (x*vRelative < 0 ? "｜往自然長" : "｜往轉折點");
-    get("arrows").innerHTML = `<span style="color:${colors.force}">紅：彈力</span>　<span style="color:${colors.v}">藍：速度</span>`;
     get("u").value = joules(potential);
     get("w").value = joules(work);
     for (const plot of plots) {
@@ -144,14 +159,15 @@
     get("time-readout").value = mode === "derive" ? Math.round(phase*100) + "%" : phase.toFixed(2) + " T";
     slider.setAttribute("aria-valuetext",get("time-readout").value);
     play.textContent = running ? "暫停" : phase === 1 ? "重播" :
-      phase > 0 ? "繼續播放" : mode === "derive" ? "慢慢壓縮" : "放手並播放";
+      phase > 0 ? "繼續播放" : mode === "derive" ? "慢慢" + deformation.name : "放手並播放";
     if (mode === "derive") {
       lab.dataset.proof = phase >= 0.65 ? "result" : phase >= 0.16 ? "area" : "start";
       const q = amplitude * phase;
-      drawModel(-q,0);
+      const x = deformation.sign * q;
+      const signedX = (x < 0 ? "−" : x > 0 ? "+" : "") + q.toFixed(3);
+      drawModel(x,0);
       drawForce(q);
-      get("position").textContent = "壓縮量 " + q.toFixed(3) + " m　｜　增加位能 " + joules(k*q*q/2);
-      get("arrows").innerHTML = `<span style="color:${colors.force}">紅：彈力</span>　<span style="color:${colors.u}">黃：緩慢壓縮的外力</span>`;
+      get("position").textContent = "位置 x＝" + signedX + " m　｜　增加位能 " + joules(k*q*q/2);
     } else {
       const values = motionAt(phase);
       drawModel(values.x,values.vRelative);
@@ -184,11 +200,25 @@
     get("derivation").hidden = motion;
     get("motion").hidden = !motion;
     stops.hidden = !motion;
-    get("time-label").textContent = motion ? "振盪進度" : "壓縮進度";
+    deformationChoices.hidden = motion;
+    get("time-label").textContent = motion ? "振盪進度" : deformation.name + "進度";
     go(0);
   }
   get("derive").addEventListener("click",() => select("derive"));
   get("release").addEventListener("click",() => select("motion"));
+  for (const [key,choice] of Object.entries(deformationModes)) {
+    const button = get(key);
+    button.addEventListener("click",() => {
+      if (choice === deformation) return;
+      deformation = choice;
+      for (const name of Object.keys(deformationModes)) {
+        get(name).setAttribute("aria-pressed",String(key === name));
+      }
+      get("force-title").textContent = "慢慢" + deformation.name + "時，外力的大小";
+      get("time-label").textContent = deformation.name + "進度";
+      go(phase);
+    });
+  }
   slider.addEventListener("input",() => go(Number(slider.value)/1000));
   get("reset").addEventListener("click",() => go(0));
   for (const button of stops.querySelectorAll("[data-phase]")) {
