@@ -1,0 +1,30 @@
+/* Temperature and object colors are distinct: the chart identifies left and right. */
+.solid-lab{--solid-hot:#ff918b;--solid-cold:#8bd0ff;--solid-mid:#d6e5d1}
+main:has(>.solid-lab:not([hidden])){padding-block:clamp(14px,2.4vh,28px)}
+.solid-heading{align-items:center;margin-bottom:15px}
+.solid-heading h1{font-size:clamp(2rem,4vw,3.45rem);letter-spacing:-.035em}
+.solid-heading p{margin-top:5px}
+.solid-board{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#101823}
+.solid-panel{min-width:0;padding:clamp(10px,1.4vw,20px)}
+.solid-panel h2{display:flex;align-items:baseline;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;font-size:clamp(1.08rem,1.75vw,1.5rem)}
+#solid-state{color:var(--muted);font-size:.8em;font-weight:500}
+.solid-panel svg{display:block;width:100%;height:auto}
+.solid-chart{border-left:1px solid var(--line)}
+.solid-values{display:flex;gap:4px 18px;flex-wrap:wrap;margin-top:7px;font-size:clamp(.94rem,1.4vw,1.2rem)}
+.solid-values output{color:inherit;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.solid-hot{color:var(--solid-hot)}.solid-cold{color:var(--solid-cold)}
+.solid-scale{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:clamp(.8rem,1.3vw,1rem);white-space:nowrap}
+.solid-gradient{display:block;width:clamp(55px,16vw,175px);height:9px;border-radius:8px;background:linear-gradient(to right,var(--solid-cold),var(--solid-mid),var(--solid-hot))}
+.solid-observation{grid-column:1/-1;border-top:1px solid var(--line);padding:10px clamp(10px,1.4vw,20px);font-size:clamp(.97rem,1.5vw,1.2rem);min-height:3.3em}
+.solid-controls,.solid-stops{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#solid-open:not(:disabled),#solid-play:not(:disabled){background:var(--lime);color:#162407;border-color:var(--lime);font-weight:750}
+.solid-controls input{flex:1 1 120px;min-width:80px;margin:0}
+.solid-controls output{min-width:3ch;font-variant-numeric:tabular-nums}
+.solid-controls select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 5px;font:inherit}
+.solid-notes{color:var(--muted);font-size:.94rem}
+.solid-notes p{margin-top:5px}
+.solid-lab:fullscreen{overflow:auto;padding:clamp(10px,2vw,32px);background:var(--bg)}
+@media(max-width:720px){
+  .solid-board{grid-template-columns:1fr}
+  .solid-chart{border-left:0;border-top:1px solid var(--line)}
+}

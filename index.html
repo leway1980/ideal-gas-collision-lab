@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第五章能量互動展示，包含彈力作功、理想氣體碰撞、熱平衡和焦耳的功當量。">
+<meta name="description" content="第五章能量互動展示，包含彈力作功、理想氣體碰撞、氣體與固體熱平衡和焦耳的功當量。">
 <title>第五章 能量｜物理展示實驗室</title>
 <link rel="stylesheet" href="spring.css?v=stretch">
+<link rel="stylesheet" href="solid.css">
 <style>
 :root{color-scheme:dark;--bg:#091719;--surface:#102326;--line:#284347;--ink:#edf5ef;--muted:#a9c0bd;--lime:#d5fa80;--cyan:#72dcca;--amber:#ffce82}
 *{box-sizing:border-box}
@@ -127,7 +128,8 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
 <main>
   <nav class="lab-tabs" role="tablist" aria-label="第五章 能量實驗">
     <button type="button" id="ideal-tab" role="tab" aria-controls="ideal-lab" aria-selected="true">理想氣體碰撞</button>
-    <button type="button" id="thermal-tab" role="tab" aria-controls="thermal-lab" aria-selected="false" tabindex="-1">熱平衡</button>
+    <button type="button" id="thermal-tab" role="tab" aria-controls="thermal-lab" aria-selected="false" tabindex="-1">氣體熱平衡</button>
+    <button type="button" id="solid-tab" role="tab" aria-controls="solid-lab" aria-selected="false" tabindex="-1">固體熱平衡</button>
     <button type="button" id="joule-tab" role="tab" aria-controls="joule-lab" aria-selected="false" tabindex="-1">焦耳的功當量</button>
     <button type="button" id="spring-tab" role="tab" aria-controls="spring-lab" aria-selected="false" tabindex="-1">彈力作功與位能</button>
   </nav>
@@ -412,8 +414,52 @@ footer{margin-top:15px;font-size:.875rem;color:var(--muted)}footer p{margin:6px 
       <p>以自然長為位能零點，向左為 <i>x</i> 正向。取 <i>k</i>＝200 N/m、振幅 <i>A</i>＝0.10 m，初始位能為 1.00 J。放手後只有彈力作功，所以從靜止放手起的累積功也等於當下動能。時間軸以週期 <i>T</i> 表示，螢幕播放刻意放慢。</p>
     </details>
   </section>
+  <section id="solid-lab" class="solid-lab" role="tabpanel" aria-labelledby="solid-tab" hidden>
+    <header class="solid-heading">
+      <div><h1>固體熱平衡</h1><p>兩塊相同大小、相同材質的固體，外側隔熱。</p></div>
+      <button type="button" id="solid-full" hidden>全螢幕</button>
+    </header>
+    <div class="solid-board">
+      <section class="solid-panel" aria-labelledby="solid-contact-title">
+        <h2 id="solid-contact-title">兩塊固體 <span id="solid-state" role="status">隔板未抽開</span></h2>
+        <svg id="solid-model" viewBox="0 0 680 304" role="img" aria-label="兩塊固體的局部溫度與格點振動示意"></svg>
+        <div class="solid-scale" aria-label="局部溫度色階">
+          <span>局部溫度</span><span>20 °C</span><span class="solid-gradient" aria-hidden="true"></span><span>80 °C</span>
+        </div>
+      </section>
+      <section class="solid-panel solid-chart" aria-labelledby="solid-chart-title">
+        <h2 id="solid-chart-title">兩塊固體的平均溫度</h2>
+        <div class="solid-values">
+          <span class="solid-hot">左塊 <output id="solid-left">80.0 °C</output></span>
+          <span class="solid-cold">右塊 <output id="solid-right">20.0 °C</output></span>
+        </div>
+        <svg id="solid-chart" viewBox="0 0 480 256" role="img" aria-label="兩塊固體平均溫度隨模擬時間變化"></svg>
+      </section>
+      <p id="solid-observation" class="solid-observation">抽開隔板前，兩塊固體沒有接觸，各自維持原本的溫度。</p>
+    </div>
+    <div class="solid-controls">
+      <button type="button" id="solid-open">抽開隔板</button>
+      <button type="button" id="solid-play" disabled>暫停</button>
+      <button type="button" id="solid-reset">重設</button>
+      <label for="solid-time">模擬時間</label>
+      <input type="range" id="solid-time" min="0" max="1000" value="0" disabled>
+      <output id="solid-clock" for="solid-time">0.0</output>
+      <label for="solid-speed">播放速度</label>
+      <select id="solid-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    </div>
+    <div class="solid-stops" role="group" aria-label="傳導定格點">
+      <button type="button" data-solid-time="8" disabled>剛接觸</button>
+      <button type="button" data-solid-time="130" disabled>傳導中</button>
+      <button type="button" data-solid-time="1400" disabled>接近熱平衡</button>
+    </div>
+    <details class="solid-notes">
+      <summary>模型設定</summary>
+      <p>每一條色帶畫出沿左右方向的局部溫度。模型只讓相鄰區段交換熱量，外側無熱量進出。兩塊固體的總熱容量相同，所以最後兩者都接近 50 °C。粒子振動幅度經放大，模擬時間採相對刻度。</p>
+    </details>
+  </section>
 </main>
 <script src="spring.js?v=stretch"></script>
+<script src="solid.js"></script>
 <script>
 "use strict";
 const byId = id => document.getElementById(id);
@@ -1080,7 +1126,7 @@ function drawThermalHistory() {
     }
   }
 }
-const labs = ["ideal","thermal","joule","spring"];
+const labs = ["ideal","thermal","solid","joule","spring"];
 function labAtLocation() {
   const lab = location.hash.slice(1);
   return labs.includes(lab) ? lab : "ideal";
@@ -1099,7 +1145,7 @@ function setLab(lab) {
     drawThermalHistory();
   } else if (activeLab === "joule") drawJouleView();
   else if (activeLab === "ideal") render();
-  byId("spring-lab").dispatchEvent(new Event("labvisibility"));
+  for (const id of ["spring","solid"]) byId(id+"-lab").dispatchEvent(new Event("labvisibility"));
 }
 function navigateLab(lab) {
   setLab(lab);
